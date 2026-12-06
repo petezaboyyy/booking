@@ -11,13 +11,10 @@ use Kotchasan\Http\Request;
 class Controller extends ApiController
 {
     /**
-     * Return active rooms for the room catalog.
+     * Return all rooms and their availability for the room catalog.
      *
      * Open to anonymous visitors, like the calendar. What comes back is the
-     * room itself — name, building, number, seats, description, photos — which
-     * is the same public information a sign on the door carries. No booking,
-     * no member and no internal note is joined in, and only rooms marked
-     * active are selected, so a room taken out of service stays hidden.
+     * room itself, including its public details and whether it is bookable.
      *
      * @param Request $request
      *
@@ -29,7 +26,7 @@ class Controller extends ApiController
             ApiController::validateMethod($request, 'GET');
 
             return $this->successResponse([
-                'items' => Model::getItems(true)
+                'items' => Model::getItems(false)
             ], 'Room catalog retrieved')
             ->withHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         } catch (\Exception $e) {
@@ -40,8 +37,7 @@ class Controller extends ApiController
     /**
      * Return a single room detail modal payload.
      *
-     * Public for the same reason lists() is, and the second argument keeps it
-     * to active rooms so an id typed into the URL cannot reveal a retired one.
+     * Visitors can open details for any room shown in the catalog.
      *
      * @param Request $request
      *
@@ -52,7 +48,7 @@ class Controller extends ApiController
         try {
             ApiController::validateMethod($request, 'GET');
 
-            $data = Model::get($request->get('id')->toInt(), true);
+            $data = Model::get($request->get('id')->toInt(), false);
             if ($data === null) {
                 return $this->redirectResponse('/404', 'No data available', 404);
             }

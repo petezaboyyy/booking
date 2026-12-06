@@ -44,7 +44,14 @@ class Model extends \Kotchasan\Model
 
         $items = [];
         foreach ($query->fetchAll() as $row) {
-            $items[] = self::hydrateItem($row);
+            $item = self::hydrateItem($row);
+            $item->card_title = $item->name;
+            if ($item->room_number !== '') {
+                $prefix = '/^'.preg_quote($item->room_number, '/').'(?:\s+|$)/iu';
+                $title = preg_replace($prefix, '', $item->name);
+                $item->card_title = $title === '' ? $item->room_number : ($title ?? $item->name);
+            }
+            $items[] = $item;
         }
 
         return $items;
@@ -102,7 +109,7 @@ class Model extends \Kotchasan\Model
         $row->gallery = $gallery;
         $row->gallery_count = count($gallery);
         $row->first_image_url = $gallery[0]['url'] ?? null;
-        $row->booking_url = '/booking?room_id='.(int) $row->id;
+        $row->booking_url = (int) $row->is_active === 1 ? '/booking?room_id='.(int) $row->id : null;
 
         return $row;
     }

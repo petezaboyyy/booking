@@ -593,14 +593,13 @@
 .booking-catalog-card-body {
   padding: 1rem;
 }
+.booking-catalog-card .booking-catalog-card-body {
+  gap: 0.35rem;
+}
 .booking-catalog-card-body h2,
 .booking-catalog-detail-head h2 {
   margin: 0;
   font-size: 1.15rem;
-}
-.booking-catalog-card-body h2 {
-  height: 3.5rem;
-  align-items: baseline;
 }
 .booking-catalog-card-body p,
 .booking-catalog-detail-head p,
@@ -617,6 +616,32 @@
   line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+.booking-catalog-card-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.booking-catalog-card-body .booking-catalog-card-heading h2 {
+  height: auto;
+  min-height: 0;
+}
+.booking-catalog-card-subtitle.booking-catalog-room-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--roomly-card-border, var(--color-border));
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.booking-catalog-color-dot {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
 }
 .booking-catalog-status {
   display: inline-flex;

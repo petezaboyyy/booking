@@ -10,7 +10,10 @@
     <div class="booking-catalog-media-placeholder icon-office" data-if="!gallery || gallery.length === 0"></div>
     <div class="booking-catalog-detail-head">
         <div>
-            <h2 data-text="name"></h2>
+            <div class="booking-catalog-card-heading">
+                <span class="booking-catalog-color-dot" aria-hidden="true" data-style="{backgroundColor: color || '#4285F4'}"></span>
+                <h2 data-text="name"></h2>
+            </div>
             <p class="booking-catalog-card-subtitle"
                data-text="room_number && building ? room_number + ' / ' + building + ' / ' + seats + ' {LNG_Seats}' : (room_number || building || '{LNG_Room}')"></p>
         </div>
@@ -18,7 +21,7 @@
     </div>
     <div class="booking-catalog-meta" data-text="detail"></div>
     <div class="booking-catalog-actions">
-        <a class="btn btn-primary" data-attr="href:booking_url" data-i18n>Select this room</a>
+        <a class="btn btn-primary" data-if="booking_url" data-attr="href:booking_url" data-i18n>Select this room</a>
         <button type="button" class="btn btn-secondary modal-close" data-i18n>Close</button>
     </div>
 </div>

@@ -111,9 +111,16 @@
                             data-text="item.is_active == 1 ? '{LNG_Available}' : '{LNG_Unavailable}'"></span>
                     </div>
                     <div class='booking-catalog-card-body'>
-                      <h2 class='two_lines' data-text='item.name'></h2>
+                      <div class='booking-catalog-card-heading'>
+                        <span class='booking-catalog-color-dot' aria-hidden='true' data-if='!item.room_number || item.card_title === item.room_number'
+                              data-style="{backgroundColor: item.color || '#4285F4'}"></span>
+                        <h2 class='two_lines' data-text='item.card_title'></h2>
+                      </div>
                       <div>
-                        <p class='booking-catalog-card-subtitle' data-text='item.room_number'></p>
+                        <p class='booking-catalog-card-subtitle booking-catalog-room-code' data-if='item.room_number &amp;&amp; item.card_title !== item.room_number'>
+                          <span class='booking-catalog-color-dot' aria-hidden='true' data-style="{backgroundColor: item.color || '#4285F4'}"></span>
+                          <span data-text='item.room_number'></span>
+                        </p>
                         <div class='booking-catalog-description'>
                           <span data-text='item.building'></span>
                           <span data-text="item.seats ? item.seats + ' {LNG_Seats}' : ''"></span>
@@ -124,7 +131,7 @@
                   <div class='booking-catalog-actions'>
                     <button type='button' class='btn btn-secondary' data-action='click.prevent:requestApi' data-api-url='api/booking/catalog/detail'
                             data-api-method='get' data-param-id='{id}' data-i18n>View details</button>
-                    <a class='btn btn-primary' data-attr='href:item.booking_url' data-i18n>Select this room</a>
+                    <a class='btn btn-primary' data-if='item.booking_url' data-attr='href:item.booking_url' data-i18n>Select this room</a>
                   </div>
                 </article>
               </template>

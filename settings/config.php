@@ -29,11 +29,11 @@ return array (
     4 => 4,
   ),
   'booking_approve_level' => 1,
-  'booking_approve_status' =>
+  'booking_approve_status' => 
   array (
     1 => 1,
   ),
-  'booking_approve_department' =>
+  'booking_approve_department' => 
   array (
     1 => '',
   ),
@@ -58,9 +58,32 @@ return array (
   'pusher_scheme' => getenv('PUSHER_SCHEME') ?: '',
   'pusher_ws_host' => getenv('PUSHER_WS_HOST') ?: '',
   'pusher_ws_port' => getenv('PUSHER_WS_PORT') ?: '',
-  'microsoft_client_id' => 'b8b1c97a-ac2c-4279-bd09-2906ea3d368e',
+  'microsoft_client_id' => '63ffd13c-d605-496c-9590-fcfbd85d5649',
   'microsoft_tenant' => 'cf81f1df-de59-4c29-91da-a2dfd04aa751',
   'microsoft_allowed_domains' => 'cmu.ac.th',
-  'microsoft_redirect_uri' => 'http://localhost:8080/microsoft/callback.php',
+  'microsoft_redirect_uri' => 'https://vminfor.vet.cmu.ac.th/microsoft/callback.php',
   'microsoft_client_secret' => getenv('MICROSOFT_CLIENT_SECRET') ?: '',
+  'company' => 
+  array (
+    'name' => 'คณะสัตวแพทยศาสตร์ มช.',
+    'name_en' => 'Faculty of veterinary',
+    'address' => '155 ตำบลแม่เหียะ อำเภอเมือง จังหวัดเชียงใหม่ 50100',
+    'phone' => '',
+    'fax' => '',
+    'email' => '',
+    'tax_id' => '',
+    'allowno' => '',
+    'promptpay_id' => '',
+  ),
+  'theme' => 
+  array (
+    '--color-text' => '#000080',
+    '--color-primary' => '#4682B4',
+    '--color-info' => '#0891B2',
+    '--header-color-background' => '#708090',
+    '--header-color-text' => '#FFD700',
+    '--sidebar-color-text' => '#000000',
+    '--footer-color-background' => '#708090',
+    '--footer-color-text' => '#FFD700',
+  ),
 );

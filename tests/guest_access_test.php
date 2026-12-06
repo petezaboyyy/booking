@@ -20,7 +20,9 @@ require_once __DIR__.'/../load.php';
 
 Kotchasan::createWebApplication('Gcms\Config');
 
+use Booking\Catalog\Controller as CatalogController;
 use Booking\Catalog\Model as CatalogModel;
+use Kotchasan\Http\Request;
 
 $fail = 0;
 $deactivated = null;
@@ -56,6 +58,9 @@ function setRoomActive($db, int $id, int $active): void
 }
 
 $db = CatalogModel::createDB();
+$catalog = new CatalogController();
+$request = (new Request())->withMethod('GET');
+session_start();
 
 try {
     // =====================================================================
@@ -67,11 +72,12 @@ try {
     // =====================================================================
     echo "\n[2] It carries room information and nothing else\n";
     // =====================================================================
-    $items = CatalogModel::getItems(true);
-    check(!empty($items), 'there is at least one active room to inspect');
+    $response = json_decode((string) $catalog->lists($request)->getBody());
+    $items = $response->data->items ?? [];
+    check(!empty($items), 'the public list returns rooms to inspect');
     $fields = array_keys(get_object_vars($items[0]));
     sort($fields);
-    $expected = ['booking_url', 'building', 'color', 'detail', 'first_image_url', 'gallery', 'gallery_count', 'id', 'is_active', 'name', 'room_number', 'seats'];
+    $expected = ['booking_url', 'building', 'card_title', 'color', 'detail', 'first_image_url', 'gallery', 'gallery_count', 'id', 'is_active', 'name', 'room_number', 'seats'];
     sort($expected);
     check(
         $fields === $expected,
@@ -84,21 +90,29 @@ try {
     }
 
     // =====================================================================
-    echo "\n[3] A room taken out of service stays hidden\n";
+    echo "\n[3] A room taken out of service stays visible as unavailable\n";
     // =====================================================================
     $room = $db->getDatabase()->createQuery()->select('id')->from('rooms')->where(['is_active', 1])->orderBy('id', 'DESC')->first();
     check($room !== false, 'found an active room to deactivate');
     $deactivated = (int) $room->id;
-    $before = count(CatalogModel::getItems(true));
-
     setRoomActive($db, $deactivated, 0);
 
-    check(CatalogModel::get($deactivated, true) === null, 'its id typed into the URL gives nothing back');
-    check(count(CatalogModel::getItems(true)) === $before - 1, 'it drops out of the list');
+    $response = json_decode((string) $catalog->lists($request)->getBody());
+    $roomsById = array_column($response->data->items ?? [], null, 'id');
+    $unavailable = $roomsById[$deactivated] ?? null;
+    check(count($roomsById) === count($items), 'the catalog still lists all rooms');
+    check($unavailable !== null && (int) $unavailable->is_active === 0 && $unavailable->booking_url === null, 'the room is listed as unavailable without a booking link');
+
+    $detailRequest = $request->withQueryParams(['id' => $deactivated]);
+    $response = json_decode((string) $catalog->detail($detailRequest)->getBody());
+    $detail = $response->data->data ?? null;
+    check($detail !== null && (int) $detail->is_active === 0 && $detail->booking_url === null, 'unavailable room details are still public');
 
     setRoomActive($db, $deactivated, 1);
     $deactivated = null;
-    check(CatalogModel::get($room->id, true) !== null, 'it comes back once it is active again');
+    $response = json_decode((string) $catalog->detail($detailRequest)->getBody());
+    $detail = $response->data->data ?? null;
+    check($detail !== null && (int) $detail->is_active === 1 && $detail->booking_url === '/booking?room_id='.$room->id, 'reactivating the room restores its booking link');
 
     // =====================================================================
     echo "\n[4] Everything else still needs an account\n";
