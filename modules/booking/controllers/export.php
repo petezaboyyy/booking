@@ -84,9 +84,7 @@ class Controller extends ApiController
                 return $this->errorResponse('This booking has no approved dates to export', 404);
             }
 
-            // Course code is its own column so a timetable can be sorted by it.
-            // Keep the free-text note last so it does not stretch the columns
-            // people scan first.
+            $requestTexts = BookingModel::getRequestTextById(array_column($rows, 'id'));
             $datas = [];
             foreach ($rows as $row) {
                 $begin = (string) $row->begin;
@@ -105,25 +103,15 @@ class Controller extends ApiController
                     Helper::getUseLabel($row->use_id ?? '') ?: $row->topic,
                     Helper::getUseLabel($row->use_id ?? ''),
                     $row->attendees,
-                    $row->comment
+                    $row->comment,
+                    ...array_values(BookingModel::requestText($requestTexts[(int) $row->id] ?? []))
                 ]);
             }
 
-            $header = [
-                Language::get('Request ID'),
-                Language::get('Requester'),
-                Language::get('Email'),
-                Language::get('Room'),
-                Language::get('Building'),
-                Language::get('Date'),
-                Language::get('Begin time'),
-                Language::get('End time'),
-                Language::get('Course code'),
-                Language::get('Topic'),
-                Language::get('Use for'),
-                Language::get('Attendees number'),
-                Language::get('Notes')
-            ];
+            $header = self::thaiHeaders(array_merge([
+                'Request ID', 'Requester', 'Email', 'Room', 'Building', 'Date',
+                'Begin time', 'End time', 'Course code', 'Topic', 'Use for', 'Attendees number', 'Notes'
+            ], array_values(BookingModel::REQUEST_TEXT_LABELS)));
 
             \Index\Log\Model::add(
                 count($ids) === 1 ? $ids[0] : 0,
@@ -140,6 +128,14 @@ class Controller extends ApiController
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), $e->getCode() ?: 500, $e);
         }
+    }
+
+    protected static function thaiHeaders(array $labels): array
+    {
+        $translations = array_column(Language::installed('php'), null, 'key');
+        return array_map(static function ($label) use ($translations) {
+            return $translations[$label]['th'] ?? $label;
+        }, $labels);
     }
 
     /**

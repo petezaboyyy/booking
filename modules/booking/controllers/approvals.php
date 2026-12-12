@@ -97,13 +97,11 @@ class Controller extends \Gcms\Table
      */
     protected function formatDatas(array $datas, $login = null): array
     {
-        $summaries = BookingModel::getOccurrenceSummaries(array_map(static function ($item) {
+        $ids = array_map(static function ($item) {
             return (int) ($item->id ?? 0);
-        }, $datas));
-
-        $useLabels = Helper::getUseLabelsByReservation(array_map(static function ($item) {
-            return (int) ($item->id ?? 0);
-        }, $datas));
+        }, $datas);
+        $summaries = BookingModel::getOccurrenceSummaries($ids);
+        $requestTexts = BookingModel::getRequestTextById($ids);
 
         // Pending requests that want the same room at an overlapping time as
         // another pending request. The review page ranks and compares them.
@@ -119,13 +117,15 @@ class Controller extends \Gcms\Table
 
         foreach ($datas as $item) {
             $id = (int) $item->id;
+            foreach (BookingModel::requestText($requestTexts[$id] ?? []) as $field => $value) {
+                $item->{$field} = $value;
+            }
             $item->blocked_text = isset($blocked[$id])
                 ? Language::replace('Clashes with an approved booking (:count date(s))', [':count' => $blocked[$id]])
                 : '';
             $item->competing_text = isset($competing[$id]) && !isset($blocked[$id])
                 ? Language::replace('Competes with :count other request(s)', [':count' => $competing[$id]])
                 : '';
-            $item->topic = $useLabels[(int) $item->id] ?? $item->topic;
             $item->first_image_url = Helper::getRoomFirstImageUrl((int) ($item->room_id ?? 0));
             $item->reservation_text = Helper::formatBookingTime($item);
             $summary = $summaries[(int) $item->id] ?? ['active' => 0, 'total' => 0];

@@ -57,6 +57,9 @@ class Model extends \Kotchasan\Model
 
         $meta = BookingModel::getMetaValues($id);
         $row->use = (string) ($meta['use'] ?? '');
+        foreach (BookingModel::requestText($meta) as $field => $value) {
+            $row->{$field} = $value;
+        }
         $row->use_text = Helper::getUseLabel($meta['use'] ?? '');
         $row->recurrence_days = Helper::normalizeRecurrenceDays($meta['recurrence_days'] ?? '');
         $row->excluded_dates = BookingModel::normalizeExcludedDates($meta['excluded_dates'] ?? '');

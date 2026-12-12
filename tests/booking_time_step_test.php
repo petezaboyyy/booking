@@ -57,7 +57,8 @@ $run = static function (?string $begin, ?string $end) use ($controller, $validat
         'begin_date' => '2036-03-03', 'begin_time' => $begin,
         'end_date' => '2036-03-03', 'end_time' => $end,
         'schedule_type' => Helper::SCHEDULE_DAILY_SLOT, 'recurrence_days' => [], 'excluded_dates' => [],
-        'version' => 0, 'comment' => '', 'topic' => 'time step test', 'attendees' => 1, 'room_id' => 1, 'use' => ''
+        'version' => 0, 'comment' => '', 'topic' => 'time step test', 'attendees' => 1, 'room_id' => 1, 'use' => '',
+        'organization_th' => 'หน่วยงานทดสอบ'
     ];
     $booking = (object) ['id' => 0, 'member_id' => 1, 'status' => Helper::STATUS_PENDING_REVIEW, 'closed' => 1, 'approve' => 1];
 

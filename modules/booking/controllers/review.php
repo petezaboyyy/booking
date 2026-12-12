@@ -100,7 +100,7 @@ class Controller extends ApiController
                 'approved_occurrence_count' => $approvedOccurrences,
                 'occurrences' => $occurrences,
                 'competition' => $canProcess ? $this->competitionPayload((int) $row->id) : ['seats' => 0, 'items' => []]
-            ], 'Review data retrieved');
+            ] + BookingModel::requestText((array) $row), 'Review data retrieved');
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), $e->getCode() ?: 500, $e);
         }

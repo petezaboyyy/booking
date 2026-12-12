@@ -11,6 +11,55 @@ use Kotchasan\Date;
 
 class Model extends \Kotchasan\Model
 {
+    public const THAI_TEXT_PATTERN = '\p{Thai}';
+
+    public const REQUEST_TEXT_LABELS = [
+        'organization_th' => 'Requesting organization',
+        'booking_details_th' => 'Reservation details'
+    ];
+
+    private const LEGACY_TEXT_FIELDS = [
+        'organization_th' => 'organization',
+        'booking_details_th' => 'reservation_details'
+    ];
+
+    private const ENGLISH_TEXT_FIELDS = ['organization_en', 'booking_details_en'];
+
+    public static function requestText(array $meta): array
+    {
+        $text = [];
+        foreach (self::LEGACY_TEXT_FIELDS as $field => $legacyField) {
+            $legacy = (string) ($meta[$legacyField] ?? '');
+            // For older records, use the original if it contains Thai text.
+            // A saved Thai organization also means a blank Thai detail is valid.
+            $fallback = !isset($meta['organization_th']) && preg_match('/'.self::THAI_TEXT_PATTERN.'/u', $legacy) ? $legacy : '';
+            $text[$field] = (string) ($meta[$field] ?? $fallback);
+        }
+        return $text;
+    }
+
+    public static function getRequestTextById(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $rows = static::createQuery()
+            ->select('reservation_id', 'name', 'value')
+            ->from('reservation_data')
+            ->where([
+                ['reservation_id', array_values(array_unique($ids))],
+                ['name', array_merge(array_keys(self::REQUEST_TEXT_LABELS), array_values(self::LEGACY_TEXT_FIELDS))]
+            ])
+            ->fetchAll();
+
+        $texts = [];
+        foreach ($rows as $row) {
+            $texts[(int) $row->reservation_id][$row->name] = (string) $row->value;
+        }
+        return $texts;
+    }
+
     /**
      * Get booking form data.
      *
@@ -23,7 +72,7 @@ class Model extends \Kotchasan\Model
     {
         if ($id <= 0) {
             $closedLevel = Helper::getApprovalLevelCount();
-            $record = (object) [
+            $record = (object) ([
                 'id' => 0,
                 'member_id' => (int) $login->id,
                 'member_name' => (string) $login->name,
@@ -49,7 +98,7 @@ class Model extends \Kotchasan\Model
                 'canEdit' => true,
                 'approve' => 1,
                 'closed' => $closedLevel > 0 ? $closedLevel : 1
-            ];
+            ] + self::requestText([]));
 
             if ($closedLevel === 0) {
                 // Immediate approval
@@ -84,6 +133,9 @@ class Model extends \Kotchasan\Model
         $record->begin_time = !empty($record->begin) ? date('H:i', strtotime((string) $record->begin)) : '';
         $record->end_time = !empty($record->end) ? date('H:i', strtotime((string) $record->end)) : '';
         $record->use = (string) ($meta['use'] ?? '');
+        foreach (self::requestText($meta) as $field => $value) {
+            $record->{$field} = $value;
+        }
         $record->recurrence_days = Helper::normalizeRecurrenceDays(
             $meta['recurrence_days'] ?? ''
         );
@@ -346,7 +398,7 @@ class Model extends \Kotchasan\Model
             'cancelled_dates_text' => implode(', ', $cancelledDates),
             'occurrence_count' => count($activeDates) + count($cancelledDates),
             'active_occurrence_count' => count($activeDates)
-        ];
+        ] + self::requestText(self::getMetaValues($id));
     }
 
     /**
@@ -424,6 +476,8 @@ class Model extends \Kotchasan\Model
 
             $save['version'] = $id > 0 ? $expectedVersion + 1 : 1;
             if ($id > 0) {
+                $archivedFields = array_merge(array_values(self::LEGACY_TEXT_FIELDS), self::ENGLISH_TEXT_FIELDS);
+                $meta += array_intersect_key(self::getMetaValues($id, $db), array_flip($archivedFields));
                 $db->update('reservation', ['id', $id], $save);
             } else {
                 $id = (int) $db->insert('reservation', $save);
@@ -643,12 +697,14 @@ class Model extends \Kotchasan\Model
      * Get reservation meta as array.
      *
      * @param int $id
+     * @param \Kotchasan\DB|null $db
      *
      * @return array
      */
-    public static function getMetaValues(int $id): array
+    public static function getMetaValues(int $id, ?\Kotchasan\DB $db = null): array
     {
-        $rows = static::createQuery()
+        $query = $db ? $db->getDatabase()->createQuery() : static::createQuery();
+        $rows = $query
             ->select('name', 'value')
             ->from('reservation_data')
             ->where(['reservation_id', $id])

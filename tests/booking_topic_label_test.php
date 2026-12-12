@@ -30,15 +30,16 @@ function assertTopicTest($condition, string $message): void
 $db = Model::createDB();
 $room = $db->getDatabase()->createQuery()->select('id')->from('rooms')->where(['is_active', 1])->orderBy('id')->first();
 $member = $db->getDatabase()->createQuery()->select('id')->from('user')->orderBy('id')->first();
-$category = $db->getDatabase()->createQuery()->select('category_id', 'topic')->from('category')->where([['type', 'use'], ['language', '']])->orderBy('category_id')->first();
-assertTopicTest($room && $member && $category, 'test data: one active room, one user and one "use" category exist');
+assertTopicTest($room && $member, 'test data: one active room and one user exist');
+$category = (object) ['category_id' => 't'.bin2hex(random_bytes(4))];
+$category->topic = 'กิจกรรม '.$category->category_id;
 
 $base = [
     'id' => 0,
     'room_id' => (int) $room->id,
     'member_id' => (int) $member->id,
     'created_at' => date('Y-m-d H:i:s'),
-    'topic' => '__name_before_rename__',
+    'topic' => 'ชื่อลักษณะการใช้งานเดิม '.$category->category_id,
     'comment' => '',
     'attendees' => 1,
     'begin' => '2036-04-07 09:00:00',
@@ -53,15 +54,32 @@ $base = [
 ];
 
 $createdIds = [];
+$organization = 'สำนักทดสอบ '.$category->category_id;
+$legacyOrganization = 'ศูนย์วิจัยเดิม '.$category->category_id;
 try {
-    $withId = Model::saveReservation(0, $base, ['use' => (string) $category->category_id, 'recurrence_days' => [], 'excluded_dates' => []]);
+    $db->insert('category', ['type' => 'use', 'category_id' => $category->category_id, 'topic' => $category->topic]);
+    $withId = Model::saveReservation(0, $base, [
+        'use' => (string) $category->category_id,
+        'recurrence_days' => [],
+        'excluded_dates' => [],
+        'organization_th' => $organization,
+        'organization' => 'หน่วยงานเดิมที่ถูกแทน',
+        'organization_en' => 'Archived English organization'
+    ]);
     $createdIds[] = (int) $withId['id'];
 
     $legacy = $base;
     $legacy['begin'] = '2036-04-07 11:00:00';
     $legacy['end'] = '2036-04-07 12:00:00';
     $legacy['topic'] = '__legacy_text_only__';
-    $noId = Model::saveReservation(0, $legacy, ['recurrence_days' => [], 'excluded_dates' => []]);
+    $legacy['comment'] = $base['topic'];
+    $legacy['reason'] = $base['topic'];
+    $legacy['course_code'] = 'CSV13579';
+    $noId = Model::saveReservation(0, $legacy, [
+        'recurrence_days' => [],
+        'excluded_dates' => [],
+        'organization' => $legacyOrganization
+    ]);
     $createdIds[] = (int) $noId['id'];
 
     $labels = Helper::getUseLabelsByReservation($createdIds);
@@ -74,6 +92,40 @@ try {
     $legacyDetail = Model::getDetailData((int) $noId['id']);
     assertTopicTest($legacyDetail['topic'] === '__legacy_text_only__', 'the detail view falls back to the stored text when there is no category id');
 
+    $searchApprovals = static function (string $search) use ($createdIds): array {
+        $params = ['status' => '', 'room_id' => '', 'member_id' => '', 'search' => $search];
+        return \Booking\Approvals\Model::toDataTable($params)->where(['R.id', $createdIds])->fetchAll();
+    };
+    $matches = $searchApprovals((string) $category->topic);
+    assertTopicTest(count($matches) === 1 && (int) $matches[0]->id === (int) $withId['id'] && $matches[0]->topic === $category->topic,
+        'approvals search and display use the same current category name');
+    $approvals = (new ReflectionClass(\Booking\Approvals\Controller::class))->newInstanceWithoutConstructor();
+    $execute = new ReflectionMethod($approvals, 'executeDataTable');
+    $page = $execute->invoke($approvals, [
+        'status' => '', 'room_id' => '', 'member_id' => (string) $member->id,
+        'search' => $category->topic, 'pageSize' => 1
+    ], (object) ['id' => $member->id, 'status' => 1]);
+    assertTopicTest((int) $page['meta']['total'] === 1 && (int) $page['data'][0]->id === (int) $withId['id'],
+        'the approvals table counts and paginates the current category matches');
+    assertTopicTest($searchApprovals($base['topic']) === [], 'approvals search excludes stale category names, notes, and decision reasons');
+    $matches = $searchApprovals($legacy['topic']);
+    assertTopicTest(count($matches) === 1 && (int) $matches[0]->id === (int) $noId['id'], 'approvals search still finds the visible topic on older bookings');
+    $matches = $searchApprovals($legacy['course_code']);
+    assertTopicTest(count($matches) === 1 && (int) $matches[0]->id === (int) $noId['id'], 'approvals search still finds course codes');
+
+    $matches = $searchApprovals('สำนักทดสอบ');
+    assertTopicTest(count($matches) === 1 && (int) $matches[0]->id === (int) $withId['id'], 'approvals search matches a partial Thai organization name');
+    $page = $execute->invoke($approvals, [
+        'status' => '', 'room_id' => '', 'member_id' => (string) $member->id,
+        'search' => $legacyOrganization, 'pageSize' => 1
+    ], (object) ['id' => $member->id, 'status' => 1]);
+    assertTopicTest((int) $page['meta']['total'] === 1 && (int) $page['data'][0]->id === (int) $noId['id'],
+        'approvals search counts the visible Thai organization on older bookings');
+    assertTopicTest($searchApprovals('หน่วยงานเดิมที่ถูกแทน') === [] && $searchApprovals('Archived English organization') === [],
+        'approvals search excludes organization names hidden from the table');
+    $db->update('reservation_data', [['reservation_id', (int) $noId['id']], ['name', 'organization']], ['value' => 'Legacy English organization']);
+    assertTopicTest($searchApprovals('Legacy English organization') === [], 'approvals search excludes an English-only organization on an older booking');
+
     echo "ALL PASS\n";
 } finally {
     if (!empty($createdIds)) {
@@ -81,4 +133,5 @@ try {
         $db->delete('reservation_data', ['reservation_id', $createdIds], 0);
         $db->delete('reservation', ['id', $createdIds], 0);
     }
+    $db->delete('category', [['type', 'use'], ['category_id', $category->category_id]], 0);
 }

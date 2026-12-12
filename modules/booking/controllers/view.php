@@ -32,7 +32,8 @@ class Controller extends ApiController
             // The public calendar links here, so this endpoint answers guests.
             // They get what the calendar already shows them and nothing more:
             // no requester identity, no contact handles, no internal notes.
-            if (!$this->authenticateRequest($request)) {
+            $login = $this->authenticateRequest($request);
+            if (!$login) {
                 $visible = Helper::getCalendarStatuses();
                 if (!empty($visible) && !in_array((int) ($data['status'] ?? -1), $visible, true)) {
                     return $this->errorResponse('No data available', 404);
@@ -40,6 +41,9 @@ class Controller extends ApiController
                 foreach (['member_id', 'member_name', 'member_email', 'member_line_uid', 'member_telegram_id', 'approver_name', 'reason', 'comment', 'created_at', 'approve', 'closed'] as $field) {
                     unset($data[$field]);
                 }
+            }
+            if (!BookingModel::canView($login, $data)) {
+                $data = array_diff_key($data, BookingModel::REQUEST_TEXT_LABELS);
             }
 
             return $this->successResponse([

@@ -35,7 +35,7 @@ $validate = new \ReflectionMethod(\Booking\Booking\Controller::class, 'validateA
 $validate->setAccessible(true);
 
 /** Run the controller validation for one begin/end date pair. */
-function validateRange(string $beginDate, string $endDate, int $roomId = 1): array
+function validateRange(string $beginDate, string $endDate, int $roomId = 1, array $requestText = []): array
 {
     global $controller, $validate;
     $save = [
@@ -52,10 +52,31 @@ function validateRange(string $beginDate, string $endDate, int $roomId = 1): arr
         'attendees' => 1,
         'room_id' => $roomId,
         'use' => ''
+    ] + $requestText + [
+        'organization_th' => 'หน่วยงานทดสอบ'
     ];
     $booking = (object) ['id' => 0, 'member_id' => 1, 'status' => Helper::STATUS_PENDING_REVIEW, 'closed' => 1, 'approve' => 1];
     return $validate->invokeArgs($controller, [&$save, $booking]);
 }
+
+$parse = new \ReflectionMethod(\Booking\Booking\Controller::class, 'parseInput');
+$request = new \Kotchasan\Http\Request();
+$parseText = static function (array $body) use ($controller, $parse, $request): array {
+    $data = $parse->invoke($controller, $request->withParsedBody($body));
+    return array_intersect_key($data, \Booking\Booking\Model::REQUEST_TEXT_LABELS);
+};
+$requiredText = ['organization_th' => '  คณะสัตวแพทยศาสตร์  '];
+$errors = validateRange('2036-01-01', '2036-01-01', 1, $parseText([]));
+check(isset($errors['organization_th']), 'the requesting organization is required');
+foreach ([" \t\u{00A0} ", ['invalid']] as $invalidOrganization) {
+    $errors = validateRange('2036-01-01', '2036-01-01', 1, $parseText(['organization_th' => $invalidOrganization]));
+    check(isset($errors['organization_th']), 'a blank or non-text organization fails validation');
+}
+check($parseText($requiredText)['organization_th'] === 'คณะสัตวแพทยศาสตร์', 'the organization name is trimmed');
+$errors = validateRange('2036-01-01', '2036-01-01', 1, $parseText($requiredText));
+check($errors === [], 'reservation details may be blank');
+$errors = validateRange('2036-01-01', '2036-01-01', 1, $parseText($requiredText + ['booking_details_th' => 'การอบรม']));
+check($errors === [], 'the Thai fields can be saved without an English version');
 
 echo "\n[4] The reservation period is capped before anything expands it\n";
 $max = Helper::MAX_BOOKING_RANGE_DAYS;

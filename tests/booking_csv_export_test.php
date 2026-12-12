@@ -91,6 +91,9 @@ try {
     check(Model::approveReservation($pending, 1, ['approve' => 1, 'reason' => '']) === [], 'officer approved it');
     $rows = Model::getApprovedExportRows($pending);
     check(count($rows) === 5, 'an approved five-day request gives one row per day ('.count($rows).')');
+    $headers = new ReflectionMethod(\Booking\Export\Controller::class, 'thaiHeaders');
+    $localized = $headers->invoke(null, ['Requester', 'Requesting organization', 'Reservation details']);
+    check($localized === ['ผู้ขอ', 'หน่วยงานที่ขอจอง', 'รายละเอียดการจอง'], 'the export uses Thai labels without language suffixes');
 
     $approved = $pending;
     $rejected = makeBooking((int) $room->id, (int) $member->id, '_rejected', '2037-04-02 09:00:00', '2037-04-03 10:00:00');

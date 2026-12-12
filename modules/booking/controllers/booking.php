@@ -9,6 +9,7 @@ use Booking\Helper\Controller as Helper;
 use Gcms\Api as ApiController;
 use Kotchasan\Http\Request;
 use Kotchasan\Language;
+use Kotchasan\Text;
 
 class Controller extends ApiController
 {
@@ -108,8 +109,8 @@ class Controller extends ApiController
                 'use' => $save['use'],
                 'recurrence_days' => $save['recurrence_days'],
                 'excluded_dates' => $save['excluded_dates']
-            ];
-            unset($save['use'], $save['recurrence_days'], $save['excluded_dates']);
+            ] + array_intersect_key($save, Model::REQUEST_TEXT_LABELS);
+            $save = array_diff_key($save, $meta);
 
             $result = Model::saveReservation($booking->id, $save, $meta);
             if (!empty($result['conflicts'])) {
@@ -148,6 +149,11 @@ class Controller extends ApiController
      */
     protected function parseInput(Request $request): array
     {
+        $requestText = [];
+        foreach (array_keys(Model::REQUEST_TEXT_LABELS) as $field) {
+            $value = $request->postRaw($field);
+            $requestText[$field] = Text::oneLine(is_string($value) ? preg_replace('/\s+/u', ' ', $value) : '', 255);
+        }
         return [
             'begin_date' => $request->post('begin_date')->date(),
             'begin_time' => $request->post('begin_time')->time(),
@@ -170,7 +176,7 @@ class Controller extends ApiController
             'attendees' => $request->post('attendees')->toInt(),
             'room_id' => $request->post('room_id')->toInt(),
             'use' => $request->post('use')->topic()
-        ];
+        ] + $requestText;
     }
 
     /**
@@ -192,6 +198,9 @@ class Controller extends ApiController
         }
         if ($save['topic'] === '') {
             $errors['topic'] = 'Please fill in';
+        }
+        if ($save['organization_th'] === '') {
+            $errors['organization_th'] = 'Please fill in';
         }
         if (\Booking\Categories\Model::requiresCourseCode($save['use'] ?? '') && trim((string) $save['course_code']) === '') {
             $errors['course_code'] = 'Please fill in';

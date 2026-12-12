@@ -99,7 +99,7 @@ check(
     strpos($template, 'data-field="topic"') < strpos($template, 'data-field="course_code"'),
     'it sits right after the usage type'
 );
-check(strpos($template, 'course_code,comment') !== false, 'and is searchable from the table');
+check(strpos($template, 'data-search-columns="organization_th,room_name,room_number,topic,course_code"') !== false, 'search covers the fields listed in its placeholder');
 
 $model = file_get_contents($root.'modules/booking/models/approvals.php');
 $th = json_decode(file_get_contents($root.'language/th.json'), true);
@@ -114,11 +114,11 @@ echo "\n[2b] The search box finds room numbers and says what it searches\n";
 check(strpos($model, "['RoomNumber.value', 'LIKE', \$search]") !== false, 'the search box matches the room number');
 check(strpos($template, 'room_name,room_number,') !== false, 'and the table lists it as searchable');
 check(
-    strpos($template, 'placeholder="{LNG_Search room, room number, course code or usage type...}"') !== false,
+    strpos($template, 'placeholder="{LNG_Search organization, room, room number, course code or usage type...}"') !== false,
     'the placeholder names what is searched'
 );
 check(
-    ($th['Search room, room number, course code or usage type...'] ?? '') === 'ค้นหาห้อง เลขห้อง รหัสวิชา หรือลักษณะการใช้งาน...',
+    ($th['Search organization, room, room number, course code or usage type...'] ?? '') === 'ค้นหาหน่วยงานที่ขอจอง ห้อง เลขห้อง รหัสวิชา หรือลักษณะการใช้งาน...',
     'in Thai too'
 );
 $style = file_get_contents($root.'templates/booking/style.css');

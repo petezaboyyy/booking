@@ -50,7 +50,6 @@ $norm = static function ($s) {
 // covered by the same rules but are not listed one by one here.
 $memberPages = [
     'templates/index.html',
-    'templates/profile-user.html',
     'templates/403.html',
     'templates/404.html',
     'templates/activate.html',

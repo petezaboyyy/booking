@@ -185,7 +185,7 @@ class Controller extends \Gcms\Table
     {
         $id = $request->post('id')->toInt();
 
-        if (!ApiController::isAdmin($login) && $id !== $login->id) {
+        if (!ApiController::isSuperAdmin($login)) {
             return $this->errorResponse('Failed to process request', 403);
         }
 

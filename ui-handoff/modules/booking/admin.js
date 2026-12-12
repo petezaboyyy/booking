@@ -515,7 +515,7 @@ window.addEventListener('resize', () => {
     }
 });
 
-const ROOMLY_ROLE_UI_VERSION = '20261024-time-default-1';
+const ROOMLY_ROLE_UI_VERSION = '20261212-thai-approvals';
 
 /**
  * Has this visitor signed in at all?
@@ -532,7 +532,7 @@ function isGuestVisitor(authManager, user) {
     return !(Number(user?.id) > 0);
 }
 
-function roleTemplateGuard(routePath, memberTemplate, adminTemplate, memberTitle, adminTitle = memberTitle) {
+function roleTemplateGuard(routePath, memberTemplate, adminTemplate, title) {
     return (_params, _from, authManager) => {
         const user = authManager?.getUser?.() || authManager?.state?.user;
         const isAdmin = typeof window.BookingUiRole?.usesAdminUi === 'function'
@@ -545,10 +545,7 @@ function roleTemplateGuard(routePath, memberTemplate, adminTemplate, memberTitle
             route.template = window.location.origin
                 + '/templates/' + selectedTemplate
                 + '?v=' + ROOMLY_ROLE_UI_VERSION;
-            route.title = isAdmin ? adminTitle : memberTitle;
-            if (routePath === '/profile') {
-                route.menuPath = isAdmin ? '/users' : null;
-            }
+            route.title = title;
         }
 
         // A visitor who has not signed in gets 'guest', which the stylesheet
@@ -562,19 +559,6 @@ function roleTemplateGuard(routePath, memberTemplate, adminTemplate, memberTitle
 }
 
 EventManager.on('router:initialized', () => {
-    RouterManager.register('/profile', {
-        template: window.location.origin + '/templates/profile-user.html?v=' + ROOMLY_ROLE_UI_VERSION,
-        title: '{LNG_Profile}',
-        beforeEnter: roleTemplateGuard(
-            '/profile',
-            'profile-user.html',
-            'profile.html',
-            '{LNG_Profile}',
-            '{LNG_Edit Profile}'
-        ),
-        requireAuth: true
-    });
-
     RouterManager.register('/rooms', {
         template: window.location.origin + '/templates/booking/catalog.html?v=' + ROOMLY_ROLE_UI_VERSION,
         title: '{LNG_All rooms}',
@@ -3005,6 +2989,7 @@ function initBookingForm(element, data) {
         roomIdInput,
         attendeesInput,
         topicInput,
+        element.querySelector('#organization_th'),
         beginDateInput,
         beginTimeInput,
         endDateInput,
@@ -3013,11 +2998,7 @@ function initBookingForm(element, data) {
     ].filter(Boolean);
 
     function isFieldBlank(input) {
-        if (!input) return false;
-        if (input.id === 'course_code' && !input.hasAttribute('required')) {
-            // Only required when enabled for the selected "Use for" category.
-            return false;
-        }
+        if (!input?.required) return false;
         const val = input.value ? input.value.trim() : '';
         if (!val) return true;
         if (input.id === 'room_id') {

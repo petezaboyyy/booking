@@ -47,19 +47,16 @@ class Controller extends ApiController
                 return $this->errorResponse('Unauthorized', 401);
             }
 
-            $isSuperAdmin = ApiController::isSuperAdmin($login);
-            if (!$isSuperAdmin) {
-                $id = $login->id;
-            } else {
-                $id = $request->get('id')->toInt();
+            if (!ApiController::isSuperAdmin($login)) {
+                return $this->errorResponse('Forbidden', 403);
             }
-            $user = \Index\Profile\Model::get($id);
+            $user = \Index\Profile\Model::get($request->get('id')->toInt());
             if (!$user) {
                 return $this->redirectResponse('/404', 'No data available', 404);
             }
 
             $user->provinceID = empty($user->provinceID) ? null : $user->provinceID;
-            $user->isSuperAdmin = $isSuperAdmin;
+            $user->isSuperAdmin = true;
 
             // Return user details with options
             return $this->successResponse([
@@ -99,8 +96,9 @@ class Controller extends ApiController
                 return $this->redirectResponse('/login', 'Unauthorized', 401);
             }
 
-            // Super admin (Can edit everything)
-            $isSuperAdmin = ApiController::isSuperAdmin($login);
+            if (!ApiController::isSuperAdmin($login)) {
+                return $this->errorResponse('Forbidden', 403);
+            }
 
             // Parse input data
             $save = $this->parseInput($request);
@@ -117,34 +115,18 @@ class Controller extends ApiController
                 $save['created_at'] = date('Y-m-d H:i:s');
             }
 
-            // Admin-only fields
-            if ($isSuperAdmin) {
-                $permission = self::normalizePermissions($request->postRaw('permission', []), $login);
-                $save['permission'] = empty($permission) ? '' : ','.implode(',', $permission).',';
-                if (in_array('super_admin', $permission, true)) {
-                    // A super admin must also be an active administrator.
-                    // Keep this equivalent to the former manual TiDB update.
-                    $save['status'] = 1;
-                    $save['active'] = 1;
-                }
-                $roomIds = BookingHelper::normalizeRoomIds($request->post('booking_rooms', [])->toInt());
-                $validRoomIds = array_map('intval', array_column(BookingHelper::getRoomOptions(false), 'value'));
-                $save['metas'][BookingHelper::META_BOOKING_ROOMS] = array_values(array_intersect($roomIds, $validRoomIds));
-            } elseif ($login->id != $user->id) {
-                // Not an admin, can only edit myself.
-                return $this->errorResponse('You can only edit your own profile', 403);
-            } else {
-                // Not an admin cannot update these fields
-                $save['username'] = $user->username;
-                $save['permission'] = is_array($user->permission)
-                    ? (empty($user->permission) ? '' : ','.implode(',', $user->permission).',')
-                    : (string) $user->permission;
-                $save['status'] = $user->status;
-                $save['active'] = $user->active;
-                $save['metas'] = $user->metas;
+            $permission = self::normalizePermissions($request->postRaw('permission', []), $login);
+            $save['permission'] = empty($permission) ? '' : ','.implode(',', $permission).',';
+            if (in_array('super_admin', $permission, true)) {
+                // A super admin must also be an active administrator.
+                $save['status'] = 1;
+                $save['active'] = 1;
             }
+            $roomIds = BookingHelper::normalizeRoomIds($request->post('booking_rooms', [])->toInt());
+            $validRoomIds = array_map('intval', array_column(BookingHelper::getRoomOptions(false), 'value'));
+            $save['metas'][BookingHelper::META_BOOKING_ROOMS] = array_values(array_intersect($roomIds, $validRoomIds));
 
-            // Retain address fields if not present in request (e.g. member profile form)
+            // Retain address fields omitted from the request.
             if (!$request->post('address')->exists() && isset($user->address)) {
                 $save['address'] = $user->address;
             }

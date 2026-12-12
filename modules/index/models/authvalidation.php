@@ -33,30 +33,6 @@ class Model extends \Kotchasan\KBase
     }
 
     /**
-     * Validate update profile request payload.
-     *
-     * @param string $name
-     * @param string $password
-     * @param string $repassword
-     *
-     * @return array
-     */
-    public static function validateUpdateProfile($name, $password, $repassword)
-    {
-        $errors = [];
-
-        if (empty($name)) {
-            $errors['name'] = 'Name is required';
-        }
-
-        if (!empty($password) && $password !== $repassword) {
-            $errors['repassword'] = 'Password confirmation does not match';
-        }
-
-        return self::result($errors);
-    }
-
-    /**
      * Validate forgot password request payload.
      *
      * @param string $identifier

@@ -1306,6 +1306,7 @@ return array(
   'Request failed' => 'คำขอไม่สำเร็จ',
   'Requested days' => 'จำนวนวันที่ขอ',
   'Requester' => 'ผู้ขอ',
+  'Requesting organization' => 'หน่วยงานที่ขอจอง',
   'Requests returned and waiting for your update' => 'คำขอที่ถูกส่งกลับและรอการอัปเดตของคุณ',
   'Requests to review' => 'คำขอที่ต้องตรวจสอบ',
   'Requests waiting in your queue' => 'คำขอที่รออยู่ในคิวของคุณ',
@@ -2101,5 +2102,5 @@ return array(
   'Enter exact model ID' => 'กรอกรหัสโมเดลให้ตรงทุกตัวอักษร',
   'Unavailable' => 'ไม่พร้อมให้จอง',
   'Your email has been verified successfully!' => 'ยืนยันอีเมลเรียบร้อยแล้ว',
-  'Search room, room number, course code or usage type...' => 'ค้นหาห้อง เลขห้อง รหัสวิชา หรือลักษณะการใช้งาน...'
+  'Search organization, room, room number, course code or usage type...' => 'ค้นหาหน่วยงานที่ขอจอง ห้อง เลขห้อง รหัสวิชา หรือลักษณะการใช้งาน...'
 );

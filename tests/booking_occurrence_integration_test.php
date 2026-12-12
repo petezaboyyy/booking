@@ -55,7 +55,13 @@ $baseSave = [
 ];
 $meta = [
     'recurrence_days' => [1, 4],
-    'excluded_dates' => ['2035-01-04']
+    'excluded_dates' => ['2035-01-04'],
+    'reservation_details' => 'Workshop <A> & discussion',
+    'organization' => 'Training & Outreach',
+    'organization_th' => 'คณะสัตวแพทยศาสตร์',
+    'organization_en' => 'Faculty of Veterinary Medicine',
+    'booking_details_th' => 'การอบรม <A>',
+    'booking_details_en' => 'Workshop <A> & discussion'
 ];
 
 try {
@@ -63,6 +69,19 @@ try {
     assertBookingTest(empty($a['conflicts']), 'First pending request must be accepted');
     $createdIds[] = (int) $a['id'];
     assertBookingTest(count(Model::getOccurrences((int) $a['id'])) === 8, 'Excluded date must not create an occurrence');
+    $edit = Model::get($member, (int) $a['id']);
+    $detail = Model::getDetailData((int) $a['id']);
+    $review = \Booking\Review\Model::get((int) $a['id']);
+    $texts = array_intersect_key($meta, Model::REQUEST_TEXT_LABELS);
+    $textFields = array_diff_key($meta, ['recurrence_days' => true, 'excluded_dates' => true]);
+    assertBookingTest(array_intersect_key((array) $edit, $textFields) === $texts, 'Only the Thai fields load for editing');
+    assertBookingTest(array_intersect_key($detail, $textFields) === $texts, 'Only the Thai fields load in the booking details');
+    assertBookingTest(array_intersect_key((array) $review, $textFields) === $texts, 'Only the Thai fields load for review');
+    assertBookingTest(strpos(\Booking\View\View::render($detail), 'การอบรม &lt;A&gt;') !== false, 'The booking modal renders the details as plain text');
+    $approvalController = new ReflectionClass(\Booking\Approvals\Controller::class);
+    $format = $approvalController->getMethod('formatDatas');
+    $approvalRow = $format->invoke($approvalController->newInstanceWithoutConstructor(), [Model::getById((int) $a['id'])])[0];
+    assertBookingTest(array_intersect_key((array) $approvalRow, $textFields) === $texts, 'The approvals table receives only the Thai fields');
 
     $bSave = $baseSave;
     $bSave['topic'] .= '_b';
@@ -102,9 +121,23 @@ try {
     $dSave['begin'] = $singleDate.' 10:00:00';
     $dSave['end'] = $singleDate.' 11:00:00';
     $dSave['schedule_type'] = Helper::SCHEDULE_DAILY_SLOT;
-    $d = Model::saveReservation(0, $dSave, ['recurrence_days' => [], 'excluded_dates' => []]);
+    $d = Model::saveReservation(0, $dSave, [
+        'organization' => 'หน่วยงานทดสอบเดิม',
+        'reservation_details' => 'รายละเอียดเดิม',
+        'booking_details_en' => 'Prior English details'
+    ]);
     assertBookingTest(empty($d['conflicts']), 'An individually cancelled date must become available again');
     $createdIds[] = (int) $d['id'];
+    $legacy = Model::get($member, (int) $d['id']);
+    assertBookingTest($legacy->booking_details_th === 'รายละเอียดเดิม', 'Thai details from older bookings remain visible');
+    assertBookingTest($legacy->organization_th === 'หน่วยงานทดสอบเดิม', 'Thai organizations from older bookings remain visible');
+    $dSave['id'] = (int) $d['id'];
+    $dSave['version'] = (int) $legacy->version;
+    $saved = Model::saveReservation((int) $d['id'], $dSave, ['organization_th' => 'หน่วยงานใหม่', 'booking_details_th' => '']);
+    assertBookingTest(empty($saved['conflicts']), 'Editing a legacy booking succeeds');
+    $updated = Model::get($member, (int) $d['id']);
+    assertBookingTest($updated->booking_details_th === '', 'Cleared details stay blank after editing an older booking');
+    assertBookingTest(Model::getMetaValues((int) $d['id'])['booking_details_en'] === 'Prior English details', 'Existing English text is preserved without displaying it');
 
     $oneDaySave = $baseSave;
     $oneDaySave['topic'] .= '_single_cancel';

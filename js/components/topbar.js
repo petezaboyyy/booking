@@ -16,7 +16,6 @@ Now.getManager('component').define('topbar', {
             <img data-attr="src:data.avatar" class="avatar">
             <span class="user-name" data-text="data.name"></span>
             <ul>
-              <li data-show="data.id > 0"><a data-attr="href:'profile?id=' + data.id" class="icon-customer" data-i18n>Edit profile</a></li>
               <li data-show="data.id > 0"><a href="logout" class="icon-signout" data-i18n>Logout</a></li>
               <li data-show="data.id == 0"><a href="login" class="icon-signin" data-i18n>Login</a></li>
             </ul>

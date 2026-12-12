@@ -195,13 +195,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             template: 'profile.html',
             title: '{LNG_Edit Profile}',
             menuPath: '/users',
-            requireAuth: true
-          },
-          '/profile': {
-            template: 'profile.html',
-            title: '{LNG_Profile}',
-            menuPath: '/users',
-            requireAuth: true
+            requireAuth: true,
+            beforeEnter: (_params, _from, authManager) => {
+              const user = authManager?.getUser?.();
+              const permissions = Array.isArray(user?.permission) ? user.permission : [];
+              return Number(user?.status) === 1 && permissions.includes('super_admin') ? true : '/403';
+            }
           },
           '/users': {
             template: 'users.html',
@@ -311,7 +310,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Load application components after framework initialization
       const scripts = [
         `${currentDir}js/components/sidebar.js`,
-        `${currentDir}js/components/topbar.js`,
+        `${currentDir}js/components/topbar.js?v=20261206-profile`,
         `${currentDir}js/components/SocialLogin.js?v=20260912-microsoft-sso-3`
       ];
 

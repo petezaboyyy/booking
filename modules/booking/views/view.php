@@ -10,6 +10,7 @@
 
 namespace Booking\View;
 
+use Booking\Booking\Model as BookingModel;
 use Kotchasan\Language;
 
 /**
@@ -131,6 +132,11 @@ class View extends \Kotchasan\KBase
         }
         if (!empty($index['topic'])) {
             $add('Topic', $multiline($index['topic']));
+        }
+        foreach (BookingModel::REQUEST_TEXT_LABELS as $field => $label) {
+            if (($index[$field] ?? '') !== '') {
+                $add($label, $escape($index[$field]));
+            }
         }
         if (trim((string) ($index['course_code'] ?? '')) !== '') {
             $add('Course code', $escape($index['course_code']));
