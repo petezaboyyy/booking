@@ -1,14 +1,14 @@
 <!-- Booking form with daily and selected-weekday recurrence -->
 <div class='roomly-dashboard roomly-booking-page'>
   <header class='roomly-topbar'>
-    <a class='roomly-brand' href='/' aria-label='{LNG_ระบบจองห้องคณะสัตวแพทยศาสตร์}'>
-      <img class='roomly-brand-logo' src='/images/logo.png' alt='{LNG_ระบบจองห้องคณะสัตวแพทยศาสตร์}'>
+    <a class='roomly-brand' href='/' aria-label='{LNG_Faculty of Veterinary Medicine Room Reservation}' data-i18n-aria-label='Faculty of Veterinary Medicine Room Reservation'>
+      <img class='roomly-brand-logo' src='/images/logo.png' alt=''>
       <span class='roomly-brand-text'>
-        <span data-i18n>ระบบจองห้องคณะสัตวแพทยศาสตร์</span>
-        <small data-i18n>มหาวิทยาลัยเชียงใหม่</small>
+        <span data-i18n>Faculty of Veterinary Medicine Room Reservation</span>
+        <small data-i18n>Chiang Mai University</small>
       </span>
     </a>
-    <nav class='roomly-nav' aria-label='{LNG_Main navigation}'>
+    <nav class='roomly-nav' aria-label='{LNG_Main navigation}' data-i18n-aria-label='Main navigation'>
       <a href='/'>
         <span class='roomly-menu-icon icon-dashboard' aria-hidden='true'></span>
         <span data-i18n>Dashboard</span>
@@ -27,13 +27,13 @@
       </a>
     </nav>
     <div class='roomly-user-actions'>
-      <button class='roomly-language-toggle' type='button' data-roomly-language-toggle title='{LNG_Switch language}' aria-label='{LNG_Switch language}'>
+      <button class='roomly-language-toggle' type='button' data-roomly-language-toggle title='{LNG_Switch language}' data-i18n-title='Switch language' aria-label='{LNG_Switch language}' data-i18n-aria-label='Switch language'>
         <span class='roomly-language-icon icon-language' aria-hidden='true'></span>
         <span class='roomly-language-option roomly-language-th'>TH</span>
         <span class='roomly-language-divider' aria-hidden='true'>/</span>
         <span class='roomly-language-option roomly-language-en'>EN</span>
       </button>
-      <button class='roomly-icon-button roomly-theme-toggle' type='button' data-roomly-theme-toggle title='{LNG_Toggle theme}' aria-label='{LNG_Toggle theme}'>
+      <button class='roomly-icon-button roomly-theme-toggle' type='button' data-roomly-theme-toggle title='{LNG_Toggle theme}' data-i18n-title='Toggle theme' aria-label='{LNG_Toggle theme}' data-i18n-aria-label='Toggle theme'>
         <span class='roomly-theme-glyph roomly-theme-moon icon-night' aria-hidden='true'></span>
         <span class='roomly-theme-glyph roomly-theme-sun icon-day' aria-hidden='true'></span>
       </button>
@@ -42,7 +42,7 @@
           <img class='roomly-avatar' data-attr='src:data.avatar,alt:data.name'>
           <span class='roomly-profile-copy'><strong data-text='data.name'>User</strong></span>
         </div>
-        <a class='roomly-icon-button' data-if='data.id > 0' href='/logout' title='{LNG_Logout}' aria-label='{LNG_Logout}'>
+        <a class='roomly-icon-button' data-if='data.id > 0' href='/logout' title='{LNG_Logout}' data-i18n-title='Logout' aria-label='{LNG_Logout}' data-i18n-aria-label='Logout'>
           <span class='icon-signout' aria-hidden='true'></span>
         </a>
       </div>
@@ -118,7 +118,7 @@
                           <span data-i18n>Attendees number</span><span class="roomly-req-star">*</span><span class="roomly-req-badge" data-i18n>Required</span>
                         </label>
                         <span class="form-control">
-                          <input type="number" id="attendees" name="attendees" value="" data-attr="value:attendees" min="1" max="999" placeholder="{LNG_Enter the number of attendees (e.g. 5)}" required>
+                          <input type="number" id="attendees" name="attendees" value="" data-attr="value:attendees" min="1" max="999" placeholder="{LNG_Enter the number of attendees (e.g. 5)}" data-i18n-placeholder="Enter the number of attendees (e.g. 5)" required>
                         </span>
                       </div>
                     </div>
@@ -126,7 +126,7 @@
                     <div class="form-group roomly-form-grid-2">
                       <div class="roomly-field-wrap">
                         <label for="topic">
-                          <span data-i18n>Topic</span><span class="roomly-req-star">*</span><span class="roomly-req-badge" data-i18n>Required</span>
+                          <span data-i18n>Usage type</span><span class="roomly-req-star">*</span><span class="roomly-req-badge" data-i18n>Required</span>
                         </label>
                         <span class="form-control roomly-select-btn">
                           <select id="topic" name="topic" data-options-key="topic" data-attr="value:topic" required>
@@ -138,7 +138,7 @@
                       <div class="roomly-field-wrap">
                         <label for="booking_details_th" data-i18n>Reservation details</label>
                         <span class="form-control">
-                          <input type="text" id="booking_details_th" name="booking_details_th" data-attr="value:booking_details_th" lang="th" maxlength="255">
+                          <input type="text" id="booking_details_th" name="booking_details_th" data-attr="value:booking_details_th" maxlength="255">
                         </span>
                       </div>
                     </div>
@@ -146,10 +146,13 @@
                     <div class="form-group roomly-form-grid-2">
                       <div class="roomly-field-wrap">
                         <label for="organization_th">
-                          <span data-i18n>Requesting organization</span><span class="roomly-req-star" aria-hidden="true">*</span><span class="roomly-req-badge" data-i18n>Required</span>
+                          <span id="organization_th_label" data-i18n>Requesting organization</span><span class="roomly-req-star" aria-hidden="true">*</span><span class="roomly-req-badge" data-i18n>Required</span>
                         </label>
-                        <span class="form-control">
-                          <input type="text" id="organization_th" name="organization_th" data-attr="value:organization_th" lang="th" maxlength="255" required>
+                        <span class="form-control roomly-select-btn">
+                          <select id="organization_th" name="organization_th" data-options-key="organization_th" data-attr="value:organization_th" aria-labelledby="organization_th_label" required>
+                            <option value="" data-placeholder="true" selected disabled hidden></option>
+                          </select>
+                          <span class="roomly-select-arrow icon-chevron-down icon-down" aria-hidden="true"></span>
                         </span>
                       </div>
                       <div class="roomly-field-wrap" id="course-code-field" style="display: none;">
@@ -182,7 +185,7 @@
                           <span data-i18n>Start date</span><span class="roomly-req-star">*</span><span class="roomly-req-badge" data-i18n>Required</span>
                         </label>
                         <span class="form-control">
-                          <input type="date" id="begin_date" name="begin_date" data-attr="value:begin_date" placeholder="{LNG_วว/ดด/ปปปป}" data-i18n-placeholder="วว/ดด/ปปปป" required>
+                          <input type="date" id="begin_date" name="begin_date" data-attr="value:begin_date" placeholder="{LNG_DD/MM/YYYY}" data-i18n-placeholder="DD/MM/YYYY" required>
                         </span>
                       </div>
                       <div class="roomly-field-wrap">
@@ -201,7 +204,7 @@
                           <span data-i18n>End date</span><span class="roomly-req-star">*</span><span class="roomly-req-badge" data-i18n>Required</span>
                         </label>
                         <span class="form-control">
-                          <input type="date" id="end_date" name="end_date" data-attr="value:end_date" placeholder="{LNG_วว/ดด/ปปปป}" data-i18n-placeholder="วว/ดด/ปปปป" required>
+                          <input type="date" id="end_date" name="end_date" data-attr="value:end_date" placeholder="{LNG_DD/MM/YYYY}" data-i18n-placeholder="DD/MM/YYYY" required>
                         </span>
                       </div>
                       <div class="roomly-field-wrap">
@@ -286,7 +289,7 @@
                         <span data-i18n>Notes</span>
                       </label>
                       <span class="form-control">
-                        <textarea id="comment" name="comment" rows="3" data-text="comment" placeholder="{LNG_Add a note or any other request (optional)...}"></textarea>
+                        <textarea id="comment" name="comment" rows="3" data-text="comment" placeholder="{LNG_Add a note or any other request (optional)...}" data-i18n-placeholder="Add a note or any other request (optional)..."></textarea>
                       </span>
                     </div>
                   </div>
@@ -315,7 +318,7 @@
             </div>
 
             <!-- Side Live Summary & Room Preview Card -->
-            <aside class='roomly-booking-context' aria-label='{LNG_Booking Summary}'>
+            <aside class='roomly-booking-context' aria-label='{LNG_Booking Summary}' data-i18n-aria-label='Booking Summary'>
               <!-- Summary Top -->
               <div class='roomly-summary-header'>
                 <div class='roomly-summary-title-wrap'>
@@ -332,7 +335,7 @@
                 </div>
                 <div class='roomly-summary-room-text'>
                   <span class='roomly-summary-label' data-i18n>Room</span>
-                  <div class='roomly-summary-room-name' id='summary-room-name' data-i18n>Please select</div>
+                  <div class='roomly-summary-room-name' id='summary-room-name'>—</div>
                   <div class='roomly-summary-room-meta' id='summary-room-meta' style='display: none;'>
                     <span class='roomly-summary-room-meta-item' id='summary-room-number'></span>
                     <span class='roomly-summary-room-meta-item' id='summary-room-building'></span>
@@ -346,7 +349,7 @@
                 <div class='roomly-summary-item'>
                   <span class='roomly-summary-item-icon icon-file' aria-hidden='true'></span>
                   <div class='roomly-summary-item-content'>
-                    <span class='roomly-summary-item-label' data-i18n>Topic</span>
+                    <span class='roomly-summary-item-label' data-i18n>Usage type</span>
                     <strong class='roomly-summary-item-val' id='summary-topic'>—</strong>
                   </div>
                 </div>
@@ -384,7 +387,7 @@
                   <span class='roomly-summary-item-icon icon-repeat' aria-hidden='true'></span>
                   <div class='roomly-summary-item-content'>
                     <span class='roomly-summary-item-label' data-i18n>Repeat</span>
-                    <strong class='roomly-summary-item-val' id='summary-repeat' data-i18n>Every day</strong>
+                    <strong class='roomly-summary-item-val' id='summary-repeat'></strong>
                   </div>
                 </div>
               </div>
@@ -438,14 +441,14 @@
                 <p class='roomly-modal-subtitle' data-i18n>Check room schedule to avoid overlap</p>
               </div>
             </div>
-            <button type='button' class='roomly-modal-close-btn' id='btn-close-calendar-modal' aria-label='{LNG_Close}'>&times;</button>
+            <button type='button' class='roomly-modal-close-btn' id='btn-close-calendar-modal' aria-label='{LNG_Close}' data-i18n-aria-label='Close'>&times;</button>
           </header>
           <div class='roomly-modal-body'>
             <div class='roomly-calendar-filter-bar'>
               <div class='roomly-calendar-filter-wrap'>
                 <span class='roomly-calendar-filter-icon icon-search' aria-hidden='true'></span>
-                <input type='text' id='modal_calendar_room_filter' data-calendar-filter class='roomly-calendar-filter-input' placeholder='{LNG_Search room or room number...}' data-i18n='Filter by room number or name...' autocomplete='off'>
-                <button type='button' class='roomly-calendar-filter-clear' data-calendar-filter-clear aria-label='{LNG_Clear filter}' style='display:none;'>&times;</button>
+                <input type='text' id='modal_calendar_room_filter' data-calendar-filter class='roomly-calendar-filter-input' placeholder='{LNG_Search room or room number...}' data-i18n-placeholder='Search room or room number...' autocomplete='off'>
+                <button type='button' class='roomly-calendar-filter-clear' data-calendar-filter-clear aria-label='{LNG_Clear filter}' data-i18n-aria-label='Clear filter' style='display:none;'>&times;</button>
               </div>
             </div>
             <div id='modal-roomly-calendar'

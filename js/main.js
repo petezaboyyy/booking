@@ -344,6 +344,34 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function initProfile(element, data) {
+  const rooms = element?.querySelector('#booking_rooms');
+  const roomAssignment = rooms?.closest('[data-booking-room-assignment]');
+  const status = element?.querySelector('#status');
+  const permission = element?.querySelector('#permission');
+  const updateRoomAssignment = () => {
+    const canManageBookings = Array.from(element.querySelectorAll('input[name="permission[]"]'))
+      .some(field => field.value === 'can_manage_booking');
+    const showRooms = [1, 2].includes(Number(status?.value)) || canManageBookings;
+    roomAssignment.hidden = !showRooms;
+    rooms.disabled = !showRooms;
+  };
+
+  const syncRole = () => {
+    // The approval permission grants staff access on its own, so the User role cannot keep it.
+    if (status && Number(status.value) === 0) {
+      ElementManager.getInstanceByElement(permission)?.removeTag('can_manage_booking');
+    }
+    updateRoomAssignment();
+  };
+
+  if (roomAssignment) {
+    MultiSelectElementFactory.setSelectedValues(rooms, data?.data?.metas?.booking_rooms);
+    syncRole();
+    status?.addEventListener('change', syncRole);
+    permission?.addEventListener('change', syncRole);
+    rooms.dispatchEvent(new Event('change', {bubbles: true}));
+  }
+
   const input = element?.querySelector('#birthday');
   const display = element?.querySelector('.dropdown-display');
 
@@ -365,12 +393,12 @@ function initProfile(element, data) {
   if (input) {
     input.addEventListener('change', updateAge);
     updateAge();
-
-    // Return cleanup function (optional)
-    return () => {
-      input.removeEventListener('change', updateAge);
-    };
   }
+  return () => {
+    status?.removeEventListener('change', syncRole);
+    permission?.removeEventListener('change', syncRole);
+    input?.removeEventListener('change', updateAge);
+  };
 }
 
 function initGeneralSettings(element, data) {

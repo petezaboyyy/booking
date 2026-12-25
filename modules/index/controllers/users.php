@@ -155,7 +155,7 @@ class Controller extends \Gcms\Table
     protected function handleDeleteAction(Request $request, $login)
     {
         if (!ApiController::isAdmin($login)) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         $ids = $request->request('ids', [])->toInt();
@@ -186,7 +186,7 @@ class Controller extends \Gcms\Table
         $id = $request->post('id')->toInt();
 
         if (!ApiController::isSuperAdmin($login)) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         return $this->redirectResponse('/profile?id='.$id);
@@ -203,7 +203,7 @@ class Controller extends \Gcms\Table
     protected function handleSendpasswordAction(Request $request, $login)
     {
         if (!ApiController::isAdmin($login)) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         $ids = $request->post('ids', [])->toInt();
@@ -253,7 +253,7 @@ class Controller extends \Gcms\Table
     protected function handleSendactivationAction(Request $request, $login)
     {
         if (!ApiController::isAdmin($login)) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         // Get selected user IDs
@@ -302,7 +302,7 @@ class Controller extends \Gcms\Table
     protected function handleActivateAction(Request $request, $login)
     {
         if (!ApiController::isAdmin($login)) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         // Get selected user IDs
@@ -336,7 +336,7 @@ class Controller extends \Gcms\Table
     protected function handleApprovalAction(Request $request, $login)
     {
         if (!ApiController::isAdmin($login)) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         // Get selected user IDs
@@ -371,7 +371,7 @@ class Controller extends \Gcms\Table
     protected function handleActiveAction(Request $request, $login)
     {
         if (!ApiController::isAdmin($login)) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         $db = \Kotchasan\DB::create();
@@ -405,7 +405,7 @@ class Controller extends \Gcms\Table
     protected function handleDeactivatedAction(Request $request, $login)
     {
         if (!ApiController::isAdmin($login)) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         // Get selected user IDs

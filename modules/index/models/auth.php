@@ -719,6 +719,8 @@ class Model extends \Kotchasan\Model
     public static function sanitizeUserData($user)
     {
         $data = (array) $user;
+        $data['can_approve_bookings'] = !empty($data['id']) && isset($data['status'])
+            && \Booking\Helper\Controller::canAccessApprovalArea((object) $data);
 
         // Remove sensitive fields
         unset(

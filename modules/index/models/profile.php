@@ -91,7 +91,15 @@ class Model extends \Kotchasan\Model
      */
     public static function save($db, $id, $save)
     {
-        return UserRepository::saveUser($db, (int) $id, $save);
+        $db->beginTransaction();
+        try {
+            $userId = UserRepository::saveUser($db, (int) $id, $save);
+            $db->commit();
+            return $userId;
+        } catch (\Throwable $error) {
+            $db->rollback();
+            throw $error;
+        }
     }
 
     /**

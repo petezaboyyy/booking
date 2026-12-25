@@ -124,7 +124,7 @@ class Controller extends \Gcms\Table
     protected function handleUpdateAction(Request $request, $login)
     {
         if (!ApiController::isAdmin($login)) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         // Get selected user IDs

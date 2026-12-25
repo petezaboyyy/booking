@@ -60,7 +60,10 @@ $run = static function (?string $begin, ?string $end) use ($controller, $validat
         'version' => 0, 'comment' => '', 'topic' => 'time step test', 'attendees' => 1, 'room_id' => 1, 'use' => '',
         'organization_th' => 'หน่วยงานทดสอบ'
     ];
-    $booking = (object) ['id' => 0, 'member_id' => 1, 'status' => Helper::STATUS_PENDING_REVIEW, 'closed' => 1, 'approve' => 1];
+    $booking = (object) [
+        'id' => 1, 'member_id' => 1, 'status' => Helper::STATUS_PENDING_REVIEW, 'closed' => 1, 'approve' => 1,
+        'organization_th' => $save['organization_th']
+    ];
 
     return $validate->invokeArgs($controller, [&$save, $booking]);
 };

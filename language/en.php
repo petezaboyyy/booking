@@ -106,6 +106,7 @@ return array(
   'HH:MM' => 'HH:MM',
   'Topic' => 'Usage type',
   'Select or search topic...' => 'Search or select a usage type...',
+  'Search or select a department...' => 'Search or select a department...',
   'No topics found' => 'No usage types found',
   'Select repeat option...' => 'Select repeat option...'
 );

@@ -38,7 +38,8 @@ class Controller extends \Gcms\Table
     protected function getCustomParams(Request $request, $login): array
     {
         return [
-            'status' => $request->get('status')->filter('0-9')
+            'status' => $request->get('status')->filter('0-9'),
+            'search_field' => $request->get('search_field')->filter('a-z_')
         ];
     }
 
@@ -84,16 +85,11 @@ class Controller extends \Gcms\Table
             return (int) ($item->id ?? 0);
         }, $datas));
 
-        $useLabels = Helper::getUseLabelsByReservation(array_map(static function ($item) {
-            return (int) ($item->id ?? 0);
-        }, $datas));
-
         $deciders = BookingModel::getDeciderNames(array_map(static function ($item) {
             return (int) ($item->id ?? 0);
         }, $datas));
 
         foreach ($datas as $item) {
-            $item->topic = $useLabels[(int) $item->id] ?? $item->topic;
             // Whoever made the decision the booking's current status stands on.
             $item->approver_name = $deciders[(int) $item->id][(int) $item->status] ?? '';
             $item->can_edit = Helper::canEditBooking($item);
@@ -120,7 +116,7 @@ class Controller extends \Gcms\Table
         $id = $request->post('id')->toInt();
         $row = BookingModel::getRecord((int) $login->id, $id);
         if ($row === null) {
-            return $this->errorResponse('No data available', 404);
+            return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
         }
         if (!Helper::canEditBooking($row)) {
             return $this->errorResponse('This booking can no longer be edited', 403);
@@ -142,12 +138,12 @@ class Controller extends \Gcms\Table
         $id = $request->post('id')->toInt();
         $row = BookingModel::getRecord((int) $login->id, $id);
         if ($row === null) {
-            return $this->errorResponse('No data available', 404);
+            return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
         }
 
         $data = BookingModel::getDetailData($id);
         if ($data === null) {
-            return $this->errorResponse('No data available', 404);
+            return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
         }
         if (!BookingModel::canView($login, $data)) {
             return $this->errorResponse('Permission required', 403);
@@ -177,7 +173,7 @@ class Controller extends \Gcms\Table
         $version = $request->post('version')->toInt();
         $row = BookingModel::getRecord((int) $login->id, $id);
         if ($row === null) {
-            return $this->errorResponse('No data available', 404);
+            return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
         }
         if (!Helper::canCancelBookingByRequester($row)) {
             return $this->errorResponse('This booking can no longer be cancelled', 403);

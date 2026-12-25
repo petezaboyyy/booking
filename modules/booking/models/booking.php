@@ -8,10 +8,12 @@ namespace Booking\Booking;
 use Booking\Helper\Controller as Helper;
 use Kotchasan\Database\Sql;
 use Kotchasan\Date;
+use Kotchasan\QueryBuilder\QueryBuilderInterface;
 
 class Model extends \Kotchasan\Model
 {
     public const THAI_TEXT_PATTERN = '\p{Thai}';
+    public const TABLE_USAGE_LABEL = "COALESCE(NULLIF(UseCategory.topic, ''), R.topic)";
 
     public const REQUEST_TEXT_LABELS = [
         'organization_th' => 'Requesting organization',
@@ -24,6 +26,75 @@ class Model extends \Kotchasan\Model
     ];
 
     private const ENGLISH_TEXT_FIELDS = ['organization_en', 'booking_details_en'];
+
+    public static function joinTableUsage(QueryBuilderInterface $query): void
+    {
+        $categories = static::createQuery()
+            ->select('category_id', Sql::MAX('topic', 'topic'), Sql::MAX('topic_en', 'topic_en'))
+            ->from('category')
+            ->where(['type', 'use'])
+            ->groupBy('category_id');
+
+        $query->join('reservation_data UseMeta', [['UseMeta.reservation_id', 'R.id'], ['UseMeta.name', 'use']], 'LEFT')
+            ->join([$categories, 'UseCategory'], ['UseCategory.category_id', 'UseMeta.value'], 'LEFT');
+    }
+
+    public static function filterTableSearch(QueryBuilderInterface $query, array $params): void
+    {
+        $keyword = trim($params['search'] ?? '');
+        if ($keyword === '') {
+            return;
+        }
+
+        $fields = [
+            'topic' => [self::TABLE_USAGE_LABEL, 'UseCategory.topic_en'],
+            'room_name' => ['Room.name'],
+            'room_number' => ['RoomNumber.value'],
+            'course_code' => ['R.course_code'],
+            'organization_th' => [],
+            'booking_details_th' => [],
+            'member_name' => ['U.name'],
+            'comment' => ['R.comment'],
+            'reason' => ['R.reason']
+        ];
+        $field = $params['search_field'] ?? '';
+        if (isset($fields[$field])) {
+            $fields = [$field => $fields[$field]];
+        }
+
+        if (isset($fields['organization_th']) || isset($fields['booking_details_th'])) {
+            $query->join('reservation_data OrganizationThai', [['OrganizationThai.reservation_id', 'R.id'], ['OrganizationThai.name', 'organization_th']], 'LEFT');
+        }
+        if (isset($fields['organization_th'])) {
+            $query->join('reservation_data OrganizationOriginal', [['OrganizationOriginal.reservation_id', 'R.id'], ['OrganizationOriginal.name', 'organization']], 'LEFT');
+            $fields['organization_th'] = ['COALESCE(OrganizationThai.value, CASE WHEN OrganizationOriginal.value REGEXP :organization_thai THEN OrganizationOriginal.value END)'];
+        }
+        if (isset($fields['booking_details_th'])) {
+            $query->join('reservation_data DetailThai', [['DetailThai.reservation_id', 'R.id'], ['DetailThai.name', 'booking_details_th']], 'LEFT')
+                ->join('reservation_data DetailOriginal', [['DetailOriginal.reservation_id', 'R.id'], ['DetailOriginal.name', 'reservation_details']], 'LEFT');
+            $fields['booking_details_th'] = ['COALESCE(DetailThai.value, CASE WHEN OrganizationThai.value IS NULL AND DetailOriginal.value REGEXP :detail_thai THEN DetailOriginal.value END)'];
+        }
+
+        $pattern = '%'.strtr($keyword, ['=' => '==', '%' => '=%', '_' => '=_']).'%';
+        $conditions = [];
+        $bindings = [];
+        foreach ($fields as $name => $columns) {
+            foreach ($columns as $index => $column) {
+                $parameter = 'keyword_'.$name.'_'.$index;
+                $conditions[] = $column." LIKE :".$parameter." ESCAPE '='";
+                $bindings[$parameter] = $pattern;
+            }
+        }
+        if (isset($fields['organization_th'])) {
+            $bindings['organization_thai'] = self::THAI_TEXT_PATTERN;
+        }
+        if (isset($fields['booking_details_th'])) {
+            $bindings['detail_thai'] = self::THAI_TEXT_PATTERN;
+        }
+        $query->whereNested(static function (QueryBuilderInterface $filter) use ($conditions, $bindings) {
+            $filter->whereRaw(implode(' OR ', $conditions), 'AND', $bindings);
+        });
+    }
 
     public static function requestText(array $meta): array
     {
@@ -461,7 +532,7 @@ class Model extends \Kotchasan\Model
             if ($id > 0) {
                 $locked = self::lockReservation($db, $id);
                 if (!$locked) {
-                    throw new \RuntimeException('No data available', 404);
+                    throw new \RuntimeException('This item could not be found. It may have been deleted, or you may not have access to it', 404);
                 }
                 if ((int) $locked->version !== $expectedVersion) {
                     throw new \RuntimeException('This booking was changed by another user. Please reload and try again', 409);
@@ -584,7 +655,7 @@ class Model extends \Kotchasan\Model
         try {
             $row = self::lockReservation($db, $id);
             if (!$row || (int) $row->member_id !== $memberId) {
-                throw new \RuntimeException('No data available', 404);
+                throw new \RuntimeException('This item could not be found. It may have been deleted, or you may not have access to it', 404);
             }
             $row->status = (int) $row->status;
             if ($expectedVersion !== null && (int) ($row->version ?? 0) !== $expectedVersion) {
@@ -805,7 +876,7 @@ class Model extends \Kotchasan\Model
         $db = static::createDB();
         $initial = self::getById($id);
         if (!$initial) {
-            throw new \RuntimeException('No data available', 404);
+            throw new \RuntimeException('This item could not be found. It may have been deleted, or you may not have access to it', 404);
         }
 
         $db->beginTransaction();

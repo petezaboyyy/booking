@@ -1220,10 +1220,10 @@ html[data-theme='dark'] .roomly-theme-sun {
 
 .roomly-bookings-panel .table_nav:first-child {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
   gap: 20px;
-  min-width: 960px;
   padding: 20px 24px;
   border-bottom: 1px solid var(--roomly-outline);
   background: color-mix(in srgb, var(--roomly-surface) 88%, transparent);
@@ -1360,9 +1360,7 @@ html[data-theme='dark'] .roomly-theme-sun {
 }
 
 .roomly-bookings-panel .table_nav:first-child > :last-child input {
-  width: min(320px, 32vw);
-  min-width: 260px;
-  padding-left: 40px;
+  width: 14rem;
 }
 
 .roomly-bookings-panel .table_nav:first-child > .search::before {

@@ -62,11 +62,33 @@
                                 <input type="date" name="to" id="to" data-attr="value:to">
                             </span>
                         </div>
-                        <input type="search" name="search" class="booking-approvals-search" placeholder="{LNG_Search organization, room, room number, course code or usage type...}">
+                        <div>
+                            <label for="bookingApprovals-search-field" data-i18n>Search by</label>
+                            <span class="form-control">
+                                <select name="search_field" id="bookingApprovals-search-field">
+                                    <option value="" data-i18n>All items</option>
+                                    <option value="topic" data-i18n>Usage type</option>
+                                    <option value="room_name" data-i18n>Room</option>
+                                    <option value="room_number" data-i18n>Room number</option>
+                                    <option value="course_code" data-i18n>Course code</option>
+                                    <option value="organization_th" data-i18n>Requesting organization</option>
+                                    <option value="booking_details_th" data-i18n>Reservation details</option>
+                                    <option value="member_name" data-i18n>Requester</option>
+                                    <option value="comment" data-i18n>Notes</option>
+                                    <option value="reason" data-i18n>Reason</option>
+                                </select>
+                            </span>
+                        </div>
+                        <div>
+                            <label for="bookingApprovals-search" data-i18n>Search</label>
+                            <span class="form-control">
+                                <input type="search" name="search" id="bookingApprovals-search" placeholder="{LNG_Enter a keyword}" data-i18n-placeholder="Enter a keyword">
+                            </span>
+                        </div>
                     </form>
                     <div class="tablebody">
                         <table class="table border fullwidth" data-table="bookingApprovals" data-source="api/booking/approvals" data-default-sort="status asc,created_at desc"
-                               data-page-size="25" data-search-columns="organization_th,room_name,room_number,topic,course_code" data-action-url="api/booking/approvals/action" data-row-actions='{
+                               data-page-size="25" data-action-url="api/booking/approvals/action" data-row-actions='{
                                 "review": {
                                   "label": "Review",
                                   "className": "btn btn-warning icon-search"

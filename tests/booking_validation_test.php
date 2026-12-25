@@ -33,11 +33,14 @@ function check($condition, string $message): void
 $controller = (new \ReflectionClass(\Booking\Booking\Controller::class))->newInstanceWithoutConstructor();
 $validate = new \ReflectionMethod(\Booking\Booking\Controller::class, 'validateAndPrepareSaveData');
 $validate->setAccessible(true);
+$getOrganizations = new \ReflectionMethod(\Booking\Booking\Controller::class, 'getOrganizationOptions');
+$organization = $getOrganizations->invoke($controller)[0]['value'] ?? '';
+check($organization !== '', 'the booking form can load an active department');
 
 /** Run the controller validation for one begin/end date pair. */
-function validateRange(string $beginDate, string $endDate, int $roomId = 1, array $requestText = []): array
+function validateRange(string $beginDate, string $endDate, int $roomId = 1, array $requestText = [], string $savedOrganization = ''): array
 {
-    global $controller, $validate;
+    global $controller, $validate, $organization;
     $save = [
         'begin_date' => $beginDate,
         'begin_time' => '10:00',
@@ -53,9 +56,13 @@ function validateRange(string $beginDate, string $endDate, int $roomId = 1, arra
         'room_id' => $roomId,
         'use' => ''
     ] + $requestText + [
-        'organization_th' => 'หน่วยงานทดสอบ'
+        'organization_th' => $organization
     ];
-    $booking = (object) ['id' => 0, 'member_id' => 1, 'status' => Helper::STATUS_PENDING_REVIEW, 'closed' => 1, 'approve' => 1];
+    $booking = (object) [
+        'id' => $savedOrganization === '' ? 0 : 1,
+        'member_id' => 1, 'status' => Helper::STATUS_PENDING_REVIEW, 'closed' => 1, 'approve' => 1,
+        'organization_th' => $savedOrganization
+    ];
     return $validate->invokeArgs($controller, [&$save, $booking]);
 }
 
@@ -65,14 +72,19 @@ $parseText = static function (array $body) use ($controller, $parse, $request): 
     $data = $parse->invoke($controller, $request->withParsedBody($body));
     return array_intersect_key($data, \Booking\Booking\Model::REQUEST_TEXT_LABELS);
 };
-$requiredText = ['organization_th' => '  คณะสัตวแพทยศาสตร์  '];
+$requiredText = ['organization_th' => '  '.$organization.'  '];
 $errors = validateRange('2036-01-01', '2036-01-01', 1, $parseText([]));
 check(isset($errors['organization_th']), 'the requesting organization is required');
 foreach ([" \t\u{00A0} ", ['invalid']] as $invalidOrganization) {
     $errors = validateRange('2036-01-01', '2036-01-01', 1, $parseText(['organization_th' => $invalidOrganization]));
     check(isset($errors['organization_th']), 'a blank or non-text organization fails validation');
 }
-check($parseText($requiredText)['organization_th'] === 'คณะสัตวแพทยศาสตร์', 'the organization name is trimmed');
+check($parseText($requiredText)['organization_th'] === $organization, 'the organization name is trimmed');
+$historical = 'หน่วยงานเดิม '.bin2hex(random_bytes(4));
+$unlisted = $parseText(['organization_th' => $historical]);
+check(isset(validateRange('2036-01-01', '2036-01-01', 1, $unlisted)['organization_th']), 'new bookings require a department from the list');
+check(in_array($historical, array_column($getOrganizations->invoke($controller, $historical), 'value'), true), 'the editor includes the saved organization on older bookings');
+check(validateRange('2036-01-01', '2036-01-01', 1, $unlisted, $historical) === [], 'an edit can keep an older organization name');
 $errors = validateRange('2036-01-01', '2036-01-01', 1, $parseText($requiredText));
 check($errors === [], 'reservation details may be blank');
 $errors = validateRange('2036-01-01', '2036-01-01', 1, $parseText($requiredText + ['booking_details_th' => 'การอบรม']));

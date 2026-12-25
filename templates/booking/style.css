@@ -3658,18 +3658,6 @@ div.modal {
   outline-offset: 2px;
 }
 
-/* Approvals search: wide enough for its placeholder, which says what it
-   searches, without pushing past the screen on a phone. */
-.booking-approvals-search {
-  width: 24rem;
-  max-width: 100%;
-}
-@media (max-width: 480px) {
-  .booking-approvals-search::placeholder {
-    font-size: 0.82em;
-  }
-}
-
 /* ==========================================================================
    Touch screens: no zooming in on every tap.
    iOS Safari zooms the page whenever a field under 16px gets focus, and stays

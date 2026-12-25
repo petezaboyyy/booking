@@ -52,6 +52,7 @@ class Controller extends \Gcms\Table
             'member_id' => $request->get('member_id')->filter('0-9'),
             'room_id' => $request->get('room_id')->filter('0-9'),
             'status' => $request->get('status')->filter('0-9'),
+            'search_field' => $request->get('search_field')->filter('a-z_'),
             'from' => $request->get('from')->date(),
             'to' => $request->get('to')->date()
         ];

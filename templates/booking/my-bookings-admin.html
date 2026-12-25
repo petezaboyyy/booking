@@ -14,9 +14,53 @@
           </div>
         </header>
         <div class='content-body'>
+          <form data-table-filter="myBookings" class="table_nav">
+              <div>
+                  <label for="myBookings-pageSize" data-i18n>Show</label>
+                  <span class="form-control">
+                      <select name="pageSize" id="myBookings-pageSize">
+                          <option value="10" data-i18n>10 {LNG_entries}</option>
+                          <option value="25" selected data-i18n>25 {LNG_entries}</option>
+                          <option value="50" data-i18n>50 {LNG_entries}</option>
+                          <option value="100" data-i18n>100 {LNG_entries}</option>
+                      </select>
+                  </span>
+              </div>
+              <div>
+                  <label for="myBookings-status" data-i18n>Status</label>
+                  <span class="form-control">
+                      <select name="status" id="myBookings-status">
+                          <option value="" data-i18n>All items</option>
+                      </select>
+                  </span>
+              </div>
+              <div>
+                  <label for="myBookings-search-field" data-i18n>Search by</label>
+                  <span class="form-control">
+                      <select name="search_field" id="myBookings-search-field">
+                          <option value="" data-i18n>All items</option>
+                          <option value="topic" data-i18n>Usage type</option>
+                          <option value="room_name" data-i18n>Room</option>
+                          <option value="room_number" data-i18n>Room number</option>
+                          <option value="course_code" data-i18n>Course code</option>
+                          <option value="organization_th" data-i18n>Requesting organization</option>
+                          <option value="booking_details_th" data-i18n>Reservation details</option>
+                          <option value="member_name" data-i18n>Requester</option>
+                          <option value="comment" data-i18n>Notes</option>
+                          <option value="reason" data-i18n>Reason</option>
+                      </select>
+                  </span>
+              </div>
+              <div>
+                  <label for="myBookings-search" data-i18n>Search</label>
+                  <span class="form-control">
+                      <input type="search" name="search" id="myBookings-search" placeholder="{LNG_Enter a keyword}" data-i18n-placeholder="Enter a keyword">
+                  </span>
+              </div>
+          </form>
           <div class='tablebody'>
             <table class='table border fullwidth' data-table='myBookings' data-source='api/booking/mybookings' data-default-sort='created_at desc' data-page-size='25'
-                   data-search-columns='room_name,topic,course_code,comment' data-action-url='api/booking/mybookings/action' data-row-actions='{
+                   data-action-url='api/booking/mybookings/action' data-row-actions='{
                                 "view":{
                                   "title":"View",
                                   "className":"btn btn-warning icon-search"

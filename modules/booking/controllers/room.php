@@ -84,7 +84,7 @@ class Controller extends ApiController
                 return $this->errorResponse('Permission required', 403);
             }
             if ($id > 0 && Model::getRecord($id) === null) {
-                return $this->errorResponse('No data available', 404);
+                return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
             }
 
             $save = [
@@ -182,18 +182,18 @@ class Controller extends ApiController
 
             $json = json_decode($request->post('id')->toString());
             if (!$json || !isset($json->id, $json->file)) {
-                return $this->errorResponse('No data available', 404);
+                return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
             }
             if (!Helper::isRoomInBookingScope($login, (int) $json->id)) {
                 return $this->errorResponse('Permission required', 403);
             }
             if (Model::getRecord((int) $json->id) === null) {
-                return $this->errorResponse('No data available', 404);
+                return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
             }
 
             $file = ROOT_PATH.DATA_FOLDER.'booking/'.$json->id.'/'.$json->file;
             if (!file_exists($file)) {
-                return $this->errorResponse('No data available', 404);
+                return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
             }
 
             @unlink($file);

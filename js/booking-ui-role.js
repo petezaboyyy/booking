@@ -11,12 +11,22 @@
   }
 
   function usesAdminUi(user) {
+    const status = Number(user?.status);
     const permissions = Array.isArray(user?.permission) ? user.permission : [];
-    return Number(user?.status) === 1
+    return status === 1
+      || status === 2
       || permissions.includes('can_manage_booking')
       || permissions.includes('can_config')
-      || hasStaffMenu(user?.menus);
+      || (user?.can_approve_bookings ?? hasStaffMenu(user?.menus));
   }
 
-  global.BookingUiRole = {usesAdminUi};
+  async function refreshUser(authManager) {
+    if (authManager?.isAuthenticated?.() && typeof authManager.checkAuthStatus === 'function') {
+      const session = await authManager.checkAuthStatus();
+      return session.user;
+    }
+    return authManager?.getUser?.() ?? authManager?.state?.user;
+  }
+
+  global.BookingUiRole = {usesAdminUi, refreshUser};
 })(typeof window === 'undefined' ? globalThis : window);

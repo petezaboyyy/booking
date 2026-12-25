@@ -87,7 +87,7 @@ class Controller extends \Gcms\Table
     protected function handleEditAction(Request $request, $login)
     {
         if (!ApiController::hasPermission($login, ['can_manage_booking', 'can_config'])) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         $id = $request->post('id')->toInt();
@@ -97,7 +97,7 @@ class Controller extends \Gcms\Table
 
         $room = \Booking\Room\Model::get($id);
         if ($room === null) {
-            return $this->errorResponse('No data available', 404);
+            return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
         }
 
         return $this->successResponse([
@@ -122,7 +122,7 @@ class Controller extends \Gcms\Table
     protected function handleDeleteAction(Request $request, $login)
     {
         if (!ApiController::canModify($login, ['can_manage_booking', 'can_config'])) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         $ids = $request->request('ids', [])->toInt();
@@ -159,7 +159,7 @@ class Controller extends \Gcms\Table
     protected function handleActiveAction(Request $request, $login)
     {
         if (!ApiController::canModify($login, ['can_manage_booking', 'can_config'])) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         $id = $request->post('id')->toInt();

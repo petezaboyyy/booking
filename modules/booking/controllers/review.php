@@ -235,7 +235,7 @@ class Controller extends ApiController
             $reason = trim($request->post('approval_reason')->textarea());
             $row = Model::get($id);
             if ($row === null) {
-                return $this->errorResponse('No data available', 404);
+                return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
             }
             if (!Helper::isRoomInBookingScope($login, (int) $row->room_id)) {
                 return $this->errorResponse('Permission required', 403);
@@ -356,7 +356,7 @@ class Controller extends ApiController
                 ), 400);
             }
             if (!BookingModel::cancelOccurrence($id, $occurrenceId, (int) $login->id, $reason, $version)) {
-                return $this->errorResponse('No data available', 404);
+                return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
             }
 
             \Index\Log\Model::add($id, 'booking', 'Cancel date', 'Cancelled one booking date: '.$occurrenceId, $login->id, $reason, [
@@ -406,7 +406,7 @@ class Controller extends ApiController
 
             $row = Model::get($id);
             if ($row === null) {
-                return $this->errorResponse('No data available', 404);
+                return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
             }
             if (!Helper::isRoomInBookingScope($login, (int) $row->room_id)) {
                 return $this->errorResponse('Permission required', 403);

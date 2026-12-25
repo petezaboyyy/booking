@@ -75,20 +75,13 @@ class Model extends \Kotchasan\Model
             }
         }
 
-        $usageCategories = static::createQuery()
-            ->select('category_id', Sql::MAX('topic', 'topic'))
-            ->from('category')
-            ->where(['type', 'use'])
-            ->groupBy('category_id');
-        $usageLabel = "COALESCE(NULLIF(UseCategory.topic, ''), R.topic)";
-
         $query = static::createQuery()
             ->select(
                 'R.id',
                 'R.member_id',
                 'R.room_id',
                 'R.reason',
-                Sql::create($usageLabel.' AS topic'),
+                Sql::create(BookingModel::TABLE_USAGE_LABEL.' AS topic'),
                 'R.course_code',
                 'R.comment',
                 'R.attendees',
@@ -108,8 +101,6 @@ class Model extends \Kotchasan\Model
             ->join('user U', ['U.id', 'R.member_id'], 'LEFT')
             ->join('rooms Room', ['Room.id', 'R.room_id'], 'LEFT')
             ->join('rooms_meta RoomNumber', [['RoomNumber.room_id', 'Room.id'], ['RoomNumber.name', 'number']], 'LEFT')
-            ->join('reservation_data UseMeta', [['UseMeta.reservation_id', 'R.id'], ['UseMeta.name', 'use']], 'LEFT')
-            ->join([$usageCategories, 'UseCategory'], ['UseCategory.category_id', 'UseMeta.value'], 'LEFT')
             ->join('reservation_data RecurrenceDays', [['RecurrenceDays.reservation_id', 'R.id'], ['RecurrenceDays.name', 'recurrence_days']], 'LEFT')
             ->where($where);
 
@@ -117,24 +108,8 @@ class Model extends \Kotchasan\Model
             $query->where($approvalScope);
         }
 
-        if (!empty($params['search'])) {
-            $search = '%'.$params['search'].'%';
-            $query->join('reservation_data OrganizationThai', [['OrganizationThai.reservation_id', 'R.id'], ['OrganizationThai.name', 'organization_th']], 'LEFT')
-                ->join('reservation_data OrganizationOriginal', [['OrganizationOriginal.reservation_id', 'R.id'], ['OrganizationOriginal.name', 'organization']], 'LEFT');
-
-            // Match the displayed organization, including the Thai fallback for older bookings.
-            $organization = 'COALESCE(OrganizationThai.value, CASE WHEN OrganizationOriginal.value REGEXP :thai_script THEN OrganizationOriginal.value END)';
-            $query->where(static function ($filter) use ($search, $usageLabel, $organization) {
-                $filter->where(['Room.name', 'LIKE', $search])
-                    ->orWhere(['RoomNumber.value', 'LIKE', $search])
-                    ->orWhere(['R.course_code', 'LIKE', $search])
-                    ->orWhereRaw($usageLabel.' LIKE :usage_search', ['usage_search' => $search])
-                    ->orWhereRaw($organization.' LIKE :organization_search', [
-                        'thai_script' => BookingModel::THAI_TEXT_PATTERN,
-                        'organization_search' => $search
-                    ]);
-            });
-        }
+        BookingModel::joinTableUsage($query);
+        BookingModel::filterTableSearch($query, $params);
 
         return $query;
     }

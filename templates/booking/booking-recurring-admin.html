@@ -53,7 +53,7 @@
               </div>
               <div class='form-group'>
                 <div class='width50'>
-                  <label for='use' data-i18n>Topic</label>
+                  <label for='use' data-i18n>Usage type</label>
                   <span class='form-control icon-menus'>
                     <select id='use' name='use' data-options-key='use' data-attr='value:use' required>
                       <option value='' data-i18n>Please select</option>
@@ -64,15 +64,17 @@
                 <div class='width50'>
                   <label for='booking_details_th' data-i18n>Reservation details</label>
                   <span class='form-control'>
-                    <input type='text' id='booking_details_th' name='booking_details_th' data-attr='value:booking_details_th' lang='th' maxlength='255'>
+                    <input type='text' id='booking_details_th' name='booking_details_th' data-attr='value:booking_details_th' maxlength='255'>
                   </span>
                 </div>
               </div>
               <div class='form-group'>
                 <div class='width50'>
                   <label for='organization_th'><span data-i18n>Requesting organization</span> <span aria-hidden='true'>*</span></label>
-                  <span class='form-control'>
-                    <input type='text' id='organization_th' name='organization_th' data-attr='value:organization_th' lang='th' maxlength='255' required>
+                  <span class='form-control icon-group'>
+                    <select id='organization_th' name='organization_th' data-options-key='organization_th' data-attr='value:organization_th' required>
+                      <option value='' data-placeholder='true' selected disabled hidden></option>
+                    </select>
                   </span>
                 </div>
                 <div class='width50' id='course-code-field' style='display: none;'>
@@ -184,14 +186,14 @@
                 <p class='roomly-modal-subtitle' data-i18n>Check room schedule to avoid overlap</p>
               </div>
             </div>
-            <button type='button' class='roomly-modal-close-btn' id='btn-close-calendar-modal' aria-label='{LNG_Close}'>&times;</button>
+            <button type='button' class='roomly-modal-close-btn' id='btn-close-calendar-modal' aria-label='{LNG_Close}' data-i18n-aria-label='Close'>&times;</button>
           </header>
           <div class='roomly-modal-body'>
             <div class='roomly-calendar-filter-bar'>
               <div class='roomly-calendar-filter-wrap'>
                 <span class='roomly-calendar-filter-icon icon-search' aria-hidden='true'></span>
-                <input type='text' id='modal_calendar_room_filter' data-calendar-filter class='roomly-calendar-filter-input' placeholder='{LNG_Search room or room number...}' data-i18n='Filter by room number or name...' autocomplete='off'>
-                <button type='button' class='roomly-calendar-filter-clear' data-calendar-filter-clear aria-label='{LNG_Clear filter}' style='display:none;'>&times;</button>
+                <input type='text' id='modal_calendar_room_filter' data-calendar-filter class='roomly-calendar-filter-input' placeholder='{LNG_Search room or room number...}' data-i18n-placeholder='Search room or room number...' autocomplete='off'>
+                <button type='button' class='roomly-calendar-filter-clear' data-calendar-filter-clear aria-label='{LNG_Clear filter}' data-i18n-aria-label='Clear filter' style='display:none;'>&times;</button>
               </div>
             </div>
             <div id='modal-roomly-calendar'

@@ -50,7 +50,7 @@
               </div>
               <div class='form-group'>
                 <div class='width50'>
-                  <label for='use' data-i18n>Topic</label>
+                  <label for='use' data-i18n>Usage type</label>
                   <span class='form-control icon-menus'>
                     <select id='use' name='use' data-options-key='use' data-attr='value:use' required>
                       <option value='' data-i18n>Please select</option>
@@ -61,15 +61,17 @@
                 <div class='width50'>
                   <label for='booking_details_th' data-i18n>Reservation details</label>
                   <span class='form-control'>
-                    <input type='text' id='booking_details_th' name='booking_details_th' data-attr='value:booking_details_th' lang='th' maxlength='255'>
+                    <input type='text' id='booking_details_th' name='booking_details_th' data-attr='value:booking_details_th' maxlength='255'>
                   </span>
                 </div>
               </div>
               <div class='form-group'>
                 <div class='width50'>
                   <label for='organization_th'><span data-i18n>Requesting organization</span> <span aria-hidden='true'>*</span></label>
-                  <span class='form-control'>
-                    <input type='text' id='organization_th' name='organization_th' data-attr='value:organization_th' lang='th' maxlength='255' required>
+                  <span class='form-control icon-group'>
+                    <select id='organization_th' name='organization_th' data-options-key='organization_th' data-attr='value:organization_th' required>
+                      <option value='' data-placeholder='true' selected disabled hidden></option>
+                    </select>
                   </span>
                 </div>
               </div>

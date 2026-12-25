@@ -188,7 +188,7 @@ class Controller extends ApiController
             // Return user data
             $userData = Model::sanitizeUserData($login);
 
-            return $this->successResponse($userData, 'Token verified');
+            return $this->successResponse($userData, 'Token verified')->withHeader('Cache-Control', 'no-store');
         } catch (\Throwable $e) {
             return $this->handleException($e);
         }

@@ -492,7 +492,7 @@ window.addEventListener('resize', () => {
     }
 });
 
-const ROOMLY_ROLE_UI_VERSION = '20261212-thai-approvals';
+const ROOMLY_ROLE_UI_VERSION = 'booking-role-refresh';
 
 /**
  * Has this visitor signed in at all?
@@ -510,12 +510,15 @@ function isGuestVisitor(authManager, user) {
 }
 
 function roleTemplateGuard(routePath, memberTemplate, adminTemplate, title) {
-    return (_params, _from, authManager) => {
-        const user = authManager?.getUser?.() || authManager?.state?.user;
+    return async (_params, _from, authManager) => {
+        const refreshedUser = await window.BookingUiRole?.refreshUser?.(authManager);
+        const user = refreshedUser ?? authManager?.getUser?.() ?? authManager?.state?.user;
         const isAdmin = typeof window.BookingUiRole?.usesAdminUi === 'function'
             ? window.BookingUiRole.usesAdminUi(user)
-            : Number(user?.status) === 1;
+            : [1, 2].includes(Number(user?.status));
         const route = RouterManager.routes?.get(routePath);
+        const isGuest = isGuestVisitor(authManager, user);
+        if (isGuest && route?.requireAuth) return '/login';
 
         if (route) {
             const selectedTemplate = isAdmin ? adminTemplate : memberTemplate;
@@ -528,7 +531,7 @@ function roleTemplateGuard(routePath, memberTemplate, adminTemplate, title) {
         // A visitor who has not signed in gets 'guest', which the stylesheet
         // uses to drop the links that would only bounce them to /login. The
         // router still refuses those routes; this stops offering them.
-        document.documentElement.dataset.uiRole = isGuestVisitor(authManager, user)
+        document.documentElement.dataset.uiRole = isGuest
             ? 'guest'
             : (isAdmin ? 'admin' : 'member');
         return true;
@@ -1256,12 +1259,15 @@ function createRoomlyCombobox(selectEl, config = {}) {
         searchInput.id = `${selectEl.id || 'select'}_search`;
         searchInput.autocomplete = 'off';
         searchInput.spellcheck = false;
-        searchInput.placeholder = typeof config.placeholder === 'function'
+        const getPlaceholder = () => typeof config.placeholder === 'function'
             ? config.placeholder()
             : (config.placeholder || '');
+        searchInput.placeholder = getPlaceholder();
         searchInput.setAttribute('role', 'combobox');
         searchInput.setAttribute('aria-expanded', 'false');
         searchInput.setAttribute('aria-autocomplete', isSearchable ? 'list' : 'none');
+        const labelledBy = selectEl.getAttribute('aria-labelledby');
+        if (labelledBy) searchInput.setAttribute('aria-labelledby', labelledBy);
         if (!isSearchable) {
             searchInput.readOnly = true;
             searchInput.style.cursor = 'pointer';
@@ -1290,6 +1296,7 @@ function createRoomlyCombobox(selectEl, config = {}) {
         let activeIndex = -1;
         let isOpen = false;
         let justFocused = false;
+        let currentFilter = '';
 
         const updateClearBtn = () => {
             if (!clearBtn.parentElement) return;
@@ -1383,6 +1390,7 @@ function createRoomlyCombobox(selectEl, config = {}) {
         };
 
         const renderItems = (filterQuery = '') => {
+            currentFilter = filterQuery;
             const query = isSearchable ? filterQuery.trim().toLowerCase() : '';
             dropdown.innerHTML = '';
             const options = getAvailableOptions();
@@ -1732,11 +1740,22 @@ function createRoomlyCombobox(selectEl, config = {}) {
         window.addEventListener('scroll', onViewportChange, true);
         window.addEventListener('resize', onViewportChange);
 
-        const observer = new MutationObserver(() => {
-            syncInputWithSelect();
-            if (isOpen) renderItems(searchInput.value || '');
-        });
+        const sync = () => {
+            if (isOpen) {
+                activeIndex = -1;
+                renderItems(currentFilter);
+            } else {
+                syncInputWithSelect();
+            }
+        };
+        const updateLanguage = () => {
+            searchInput.placeholder = getPlaceholder();
+            clearBtn.setAttribute('aria-label', Now.translate('Clear selection'));
+            sync();
+        };
+        const observer = new MutationObserver(sync);
         observer.observe(selectEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['value', 'selected'] });
+        window.EventManager?.on?.('i18n:updated', updateLanguage);
 
         selectEl.addEventListener('change', syncInputWithSelect);
 
@@ -1746,11 +1765,9 @@ function createRoomlyCombobox(selectEl, config = {}) {
         return {
             open: openDropdown,
             close: closeDropdown,
-            sync: () => {
-                syncInputWithSelect();
-                if (isOpen) renderItems(searchInput.value || '');
-            },
+            sync,
             destroy: () => {
+                window.EventManager?.off?.('i18n:updated', updateLanguage);
                 document.removeEventListener('pointerdown', onDocClick);
                 window.removeEventListener('scroll', onViewportChange, true);
                 window.removeEventListener('resize', onViewportChange);
@@ -1803,6 +1820,86 @@ function initSingleDayRepeat(element, afterSync) {
     };
 }
 
+function initBookingLocale(element, data, onLabelsChanged) {
+    const root = element.closest('.roomly-booking-page')
+        || element.closest('main') || element;
+    const calendar = document.getElementById('roomly-calendar-modal');
+    const attributes = ['aria-label', 'title'];
+    let labelsLocale = data?.locale ?? Now.getLocale();
+    const requests = new Map();
+
+    const refresh = async () => {
+        const containers = calendar && !root.contains(calendar) ? [root, calendar] : [root];
+        for (const attribute of attributes) {
+            const source = 'data-i18n-' + attribute;
+            for (const container of containers) {
+                container.querySelectorAll('[' + source + ']').forEach(node => {
+                    node.setAttribute(attribute, Now.translate(node.getAttribute(source)));
+                });
+            }
+        }
+
+        const lang = Now.getLocale();
+        if (!data?.options || !element.dataset.loadApi || lang === labelsLocale || requests.has(lang)) return;
+
+        const controller = new AbortController();
+        requests.set(lang, controller);
+        try {
+            const response = await window.ApiService.get(element.dataset.loadApi, {id: data.id ?? 0, lang}, {
+                cache: {enabled: false},
+                deduplicate: false,
+                signal: controller.signal
+            });
+            const fresh = (response.data ?? response).data;
+            if (controller.signal.aborted || lang !== Now.getLocale() || !element.isConnected || !fresh?.options) return;
+
+            // Relabel the existing controls so the user's current values are kept.
+            for (const name of ['use', 'topic', 'recurrence_days']) {
+                const select = element.querySelector('select#' + name);
+                if (!select || !Array.isArray(fresh.options[name])) continue;
+                const labels = new Map(fresh.options[name].map(({value, text}) => [String(value), text]));
+                for (const option of select.options) {
+                    const label = labels.get(option.value);
+                    if (label && label !== option.dataset.i18n) {
+                        option.dataset.i18n = label;
+                        option.textContent = label;
+                    }
+                }
+                if (select.multiple) {
+                    const instance = window.ElementManager?.getInstanceByElement(select);
+                    if (instance) {
+                        window.MultiSelectElementFactory.updateDisplay(instance);
+                        if (instance.trigger?.getAttribute('aria-expanded') === 'true') {
+                            instance.highlightedIndex = -1;
+                            window.MultiSelectElementFactory.createOptionsList(instance);
+                        }
+                    }
+                }
+            }
+
+            if (typeof fresh.status_text === 'string') {
+                element.querySelectorAll('[data-text="status_text"]').forEach(node => {
+                    node.textContent = fresh.status_text;
+                });
+            }
+            labelsLocale = lang;
+            onLabelsChanged?.();
+        } catch (error) {
+            if (!controller.signal.aborted) console.error('Could not update booking labels', error);
+        } finally {
+            requests.delete(lang);
+        }
+    };
+
+    window.EventManager?.on?.('i18n:updated', refresh);
+    refresh();
+    return () => {
+        window.EventManager?.off?.('i18n:updated', refresh);
+        for (const controller of requests.values()) controller.abort();
+        requests.clear();
+    };
+}
+
 function initBookingForm(element, data) {
     const isRoomly = element.classList.contains('roomly-booking-form')
         || Boolean(element.querySelector('.roomly-reservation-surface'))
@@ -1845,9 +1942,11 @@ function initBookingForm(element, data) {
         }
 
         const occurrencePickerCleanup = initOccurrencePicker(element, data);
+        const cleanupLocale = initBookingLocale(element, data);
         const conflictCheckerInstance = initConflictChecker(element, data, false);
 
         return () => {
+            cleanupLocale();
             cleanupSingleDayRepeat();
             if (scheduleType) scheduleType.removeEventListener('change', scheduleChange);
             if (useInput) useInput.removeEventListener('change', syncTopicFromUse);
@@ -1865,6 +1964,7 @@ function initBookingForm(element, data) {
     const roomIdInput = element.querySelector('#room_id');
     const attendeesInput = element.querySelector('#attendees');
     const topicInput = element.querySelector('#topic');
+    const organizationInput = element.querySelector('#organization_th');
     const beginDateInput = element.querySelector('#begin_date');
     const beginTimeInput = element.querySelector('#begin_time');
     const endDateInput = element.querySelector('#end_date');
@@ -2239,7 +2339,7 @@ function initBookingForm(element, data) {
         roomIdInput,
         attendeesInput,
         topicInput,
-        element.querySelector('#organization_th'),
+        organizationInput,
         beginDateInput,
         beginTimeInput,
         endDateInput,
@@ -2387,17 +2487,8 @@ function initBookingForm(element, data) {
         if (firstInvalid) {
             e.preventDefault();
             e.stopImmediatePropagation();
-            if (firstInvalid.id === 'room_id') {
-                const searchEl = element.querySelector('#room_id_search');
-                if (searchEl) searchEl.focus();
-                else firstInvalid.focus();
-            } else if (firstInvalid.id === 'topic') {
-                const searchEl = element.querySelector('#topic_search');
-                if (searchEl) searchEl.focus();
-                else firstInvalid.focus();
-            } else {
-                firstInvalid.focus();
-            }
+            const comboboxInput = firstInvalid.closest('.roomly-combobox')?.querySelector('.roomly-combobox-input');
+            (comboboxInput || firstInvalid).focus();
             return false;
         }
 
@@ -2448,10 +2539,10 @@ function initBookingForm(element, data) {
             searchable: true,
             checkValidity: checkFieldValidity,
             placeholder: () => (window.Now && typeof Now.translate === 'function')
-                ? Now.translate('Select or search topic...')
+                ? Now.translate('Search or select a usage type...')
                 : 'พิมพ์ค้นหา หรือเลือกลักษณะการใช้งาน...',
             getEmptyText: () => (window.Now && typeof Now.translate === 'function')
-                ? Now.translate('No topics found')
+                ? Now.translate('No usage types found')
                 : 'ไม่พบลักษณะการใช้งานที่ตรงกับการค้นหา',
             getFallbackOptions: () => data?.options?.topic,
             renderItemIcon: (iconWrap) => {
@@ -2462,6 +2553,13 @@ function initBookingForm(element, data) {
             }
         });
     }
+
+    const organizationCombobox = createRoomlyCombobox(organizationInput, {
+        checkValidity: checkFieldValidity,
+        placeholder: () => Now.translate('Search or select a department...'),
+        getFallbackOptions: () => data?.options?.organization_th
+    });
+    const cleanupLocale = initBookingLocale(element, data, updateLiveSummary);
 
     // 3. Repeat (Schedule Type) Selector
     let scheduleTypeCombobox = null;
@@ -2731,6 +2829,10 @@ function initBookingForm(element, data) {
     }
 
     return () => {
+        cleanupLocale();
+        window.removeEventListener('locale:changed', onLocaleChange);
+        window.EventManager?.off?.('locale:changed', onLocaleChange);
+        window.EventManager?.off?.('i18n:updated', onLocaleChange);
         clearTimeout(timer1);
         clearTimeout(timer2);
         clearTimeout(timer3);
@@ -2752,6 +2854,7 @@ function initBookingForm(element, data) {
         if (topicCombobox) {
             topicCombobox.destroy();
         }
+        organizationCombobox?.destroy();
         if (scheduleTypeCombobox) {
             scheduleTypeCombobox.destroy();
         }

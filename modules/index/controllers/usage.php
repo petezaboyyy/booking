@@ -111,7 +111,7 @@ class Controller extends \Gcms\Table
     protected function handleDeleteAction(Request $request, $login)
     {
         if (!ApiController::isSuperAdmin($login)) {
-            return $this->errorResponse('Failed to process request', 403);
+            return $this->errorResponse('Permission required', 403);
         }
 
         $ids = $request->request('ids', [])->toInt();

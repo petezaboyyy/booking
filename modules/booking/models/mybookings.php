@@ -5,6 +5,9 @@
 
 namespace Booking\Mybookings;
 
+use Booking\Booking\Model as BookingModel;
+use Kotchasan\Database\Sql;
+
 class Model extends \Kotchasan\Model
 {
     /**
@@ -28,7 +31,7 @@ class Model extends \Kotchasan\Model
                 'R.id',
                 'R.room_id',
                 'R.reason',
-                'R.topic',
+                Sql::create(BookingModel::TABLE_USAGE_LABEL.' AS topic'),
                 'R.course_code',
                 'R.comment',
                 'R.attendees',
@@ -51,15 +54,8 @@ class Model extends \Kotchasan\Model
             ->join('reservation_data RecurrenceDays', [['RecurrenceDays.reservation_id', 'R.id'], ['RecurrenceDays.name', 'recurrence_days']], 'LEFT')
             ->where($where);
 
-        if (!empty($params['search'])) {
-            $search = '%'.$params['search'].'%';
-            $query->where([
-                ['Room.name', 'LIKE', $search],
-                ['R.topic', 'LIKE', $search],
-                ['R.course_code', 'LIKE', $search],
-                ['R.comment', 'LIKE', $search]
-            ], 'OR');
-        }
+        BookingModel::joinTableUsage($query);
+        BookingModel::filterTableSearch($query, $params);
 
         return $query;
     }

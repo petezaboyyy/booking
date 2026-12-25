@@ -99,30 +99,27 @@ check(
     strpos($template, 'data-field="topic"') < strpos($template, 'data-field="course_code"'),
     'it sits right after the usage type'
 );
-check(strpos($template, 'data-search-columns="organization_th,room_name,room_number,topic,course_code"') !== false, 'search covers the fields listed in its placeholder');
-
 $model = file_get_contents($root.'modules/booking/models/approvals.php');
 $th = json_decode(file_get_contents($root.'language/th.json'), true);
 check(strpos($model, "'R.course_code',") !== false, 'the query selects the course code');
-check(strpos($model, "['R.course_code', 'LIKE', \$search]") !== false, 'the search box matches on it');
 
 // =========================================================================
-echo "\n[2b] The search box finds room numbers and says what it searches\n";
+echo "\n[2b] The search field and keyword are separate controls\n";
 // =========================================================================
-// The room number is printed under every room name, so "R-0001" has to find
-// those rows; the dashboard search already did.
-check(strpos($model, "['RoomNumber.value', 'LIKE', \$search]") !== false, 'the search box matches the room number');
-check(strpos($template, 'room_name,room_number,') !== false, 'and the table lists it as searchable');
-check(
-    strpos($template, 'placeholder="{LNG_Search organization, room, room number, course code or usage type...}"') !== false,
-    'the placeholder names what is searched'
-);
-check(
-    ($th['Search organization, room, room number, course code or usage type...'] ?? '') === 'ค้นหาหน่วยงานที่ขอจอง ห้อง เลขห้อง รหัสวิชา หรือลักษณะการใช้งาน...',
-    'in Thai too'
-);
-$style = file_get_contents($root.'templates/booking/style.css');
-check(strpos($style, '.booking-approvals-search {') !== false, 'the box is wide enough for that text');
+foreach ([
+    'templates/booking/approvals.html',
+    'templates/booking/my-bookings.html',
+    'templates/booking/my-bookings-admin.html',
+    'ui-handoff/templates/booking/my-bookings.html',
+    'ui-handoff/templates/booking/my-bookings-admin.html'
+] as $path) {
+    $form = file_get_contents($root.$path);
+    check(strpos($form, '<select name="search_field"') !== false && strpos($form, '<input type="search" name="search"') !== false, $path.' separates the field and keyword');
+    foreach (['topic', 'room_name', 'room_number', 'course_code', 'organization_th', 'booking_details_th', 'member_name', 'comment', 'reason'] as $field) {
+        check(strpos($form, '<option value="'.$field.'"') !== false, $path.' includes '.$field);
+    }
+}
+check(($th['Search by'] ?? '') === 'ค้นหาตาม' && ($th['Enter a keyword'] ?? '') === 'พิมพ์คำค้น', 'the filter labels follow Thai');
 
 // =========================================================================
 echo "\n[2d] Requests waiting for approval are on top by default\n";

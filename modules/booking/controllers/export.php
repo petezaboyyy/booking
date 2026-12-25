@@ -68,7 +68,7 @@ class Controller extends ApiController
                 }
             }
             if (empty($ids)) {
-                return $this->errorResponse('No data available', 404);
+                return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
             }
             if (count($ids) > self::MAX_REQUESTS) {
                 return $this->errorResponse('Select fewer requests to export at once', 400);

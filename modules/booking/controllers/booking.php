@@ -7,6 +7,7 @@ namespace Booking\Booking;
 
 use Booking\Helper\Controller as Helper;
 use Gcms\Api as ApiController;
+use Gcms\Category;
 use Kotchasan\Http\Request;
 use Kotchasan\Language;
 use Kotchasan\Text;
@@ -40,11 +41,14 @@ class Controller extends ApiController
             }
 
             $includeRoomId = !empty($data->room_id) ? (int) $data->room_id : null;
+            $data->organization_th = self::normalizeBookingText($data->organization_th);
+            $data->locale = Language::name();
 
             $data->options = [
                 'room_id' => Helper::getRoomOptions(true, $includeRoomId),
                 'use' => Helper::getUseOptions(),
                 'topic' => Helper::getTopicOptions(!empty($data->topic) ? (string) $data->topic : null),
+                'organization_th' => $this->getOrganizationOptions($data->organization_th),
                 'recurrence_days' => Helper::getWeekdayOptions()
             ];
 
@@ -91,7 +95,7 @@ class Controller extends ApiController
             // Check if booking exists and user has permission to edit
             $booking = Model::get($login, $request->post('id')->toInt());
             if (!$booking) {
-                return $this->errorResponse('No data available', 404);
+                return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
             }
 
             // If booking exists, check if it can be edited
@@ -151,8 +155,7 @@ class Controller extends ApiController
     {
         $requestText = [];
         foreach (array_keys(Model::REQUEST_TEXT_LABELS) as $field) {
-            $value = $request->postRaw($field);
-            $requestText[$field] = Text::oneLine(is_string($value) ? preg_replace('/\s+/u', ' ', $value) : '', 255);
+            $requestText[$field] = self::normalizeBookingText($request->postRaw($field));
         }
         return [
             'begin_date' => $request->post('begin_date')->date(),
@@ -179,6 +182,29 @@ class Controller extends ApiController
         ] + $requestText;
     }
 
+    private static function normalizeBookingText($value): string
+    {
+        return Text::oneLine(is_string($value) ? preg_replace('/\s+/u', ' ', $value) : '', 255);
+    }
+
+    private function getOrganizationOptions(string $current = ''): array
+    {
+        $options = [];
+        foreach (Category::init(false, false, false)->toOptions('department', false) as $department) {
+            $name = self::normalizeBookingText($department['text']);
+            if ($name !== '') {
+                $options[$name] = ['value' => $name, 'text' => $name];
+            }
+        }
+
+        // Keep a previously saved name available when editing an older booking.
+        if ($current !== '' && !isset($options[$current])) {
+            $options[$current] = ['value' => $current, 'text' => $current];
+        }
+
+        return array_values($options);
+    }
+
     /**
      * Validate booking input and prepare the save payload.
      *
@@ -199,8 +225,10 @@ class Controller extends ApiController
         if ($save['topic'] === '') {
             $errors['topic'] = 'Please fill in';
         }
-        if ($save['organization_th'] === '') {
-            $errors['organization_th'] = 'Please fill in';
+        $currentOrganization = self::normalizeBookingText($booking->organization_th ?? '');
+        if ($save['organization_th'] === '' || ($save['organization_th'] !== $currentOrganization
+            && !in_array($save['organization_th'], array_column($this->getOrganizationOptions(), 'value'), true))) {
+            $errors['organization_th'] = 'Please select';
         }
         if (\Booking\Categories\Model::requiresCourseCode($save['use'] ?? '') && trim((string) $save['course_code']) === '') {
             $errors['course_code'] = 'Please fill in';
@@ -378,7 +406,7 @@ class Controller extends ApiController
             $id = $request->post('id')->toInt();
             $row = Model::getRecord((int) $login->id, $id);
             if ($row === null) {
-                return $this->errorResponse('No data available', 404);
+                return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
             }
             if (!Helper::canCancelBookingByRequester($row)) {
                 return $this->errorResponse('This booking can no longer be cancelled', 403);

@@ -28,6 +28,8 @@ use Kotchasan\Validator;
  */
 class Controller extends ApiController
 {
+    private const STATUS_BEFORE_SUPER_ADMIN = 'prior_status';
+
     /**
      * GET /api/index/profile/get
      * Get user details by ID
@@ -70,7 +72,7 @@ class Controller extends ApiController
                     'booking_rooms' => BookingHelper::getRoomOptions(false, null, null, true),
                     'department' => \Gcms\Category::init()->toOptions('department')
                 ]
-            ], 'User details retrieved');
+            ], 'User details retrieved')->withHeader('Cache-Control', 'no-store');
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), $e->getCode() ?: 500, $e);
         }
@@ -106,7 +108,7 @@ class Controller extends ApiController
             // Check if user exists first
             $user = \Index\Profile\Model::get($request->post('id')->toInt());
             if (!$user) {
-                return $this->errorResponse('No data available', 404);
+                return $this->errorResponse('This item could not be found. It may have been deleted, or you may not have access to it', 404);
             }
 
             if ($user->id === 0) {
@@ -115,16 +117,32 @@ class Controller extends ApiController
                 $save['created_at'] = date('Y-m-d H:i:s');
             }
 
-            $permission = self::normalizePermissions($request->postRaw('permission', []), $login);
-            $save['permission'] = empty($permission) ? '' : ','.implode(',', $permission).',';
-            if (in_array('super_admin', $permission, true)) {
-                // A super admin must also be an active administrator.
-                $save['status'] = 1;
-                $save['active'] = 1;
+            foreach (['status', 'active'] as $field) {
+                if ($user->id > 0 && $request->postRaw($field, '') === '') {
+                    unset($save[$field]);
+                }
             }
-            $roomIds = BookingHelper::normalizeRoomIds($request->post('booking_rooms', [])->toInt());
-            $validRoomIds = array_map('intval', array_column(BookingHelper::getRoomOptions(false), 'value'));
-            $save['metas'][BookingHelper::META_BOOKING_ROOMS] = array_values(array_intersect($roomIds, $validRoomIds));
+            $submittedPermissions = $request->postRaw('permission');
+            $permission = $submittedPermissions === null
+                ? ($user->permission ?? [])
+                : self::normalizePermissions($submittedPermissions, $login);
+            if ($submittedPermissions !== null || $user->id === 0) {
+                $save['permission'] = $permission === [] ? '' : ','.implode(',', $permission).',';
+            }
+            self::applySuperAdminStatus($save, $user, $permission);
+            $status = $save['status'] ?? (int) $user->status;
+            $rolePermission = self::permissionsForStatus($permission, $status);
+            if ($rolePermission !== $permission) {
+                $permission = $rolePermission;
+                $save['permission'] = $permission === [] ? '' : ','.implode(',', $permission).',';
+            }
+            if (in_array($status, [1, 2], true) || in_array('can_manage_booking', $permission, true)) {
+                $roomIds = BookingHelper::normalizeRoomIds($request->postRaw('booking_rooms', []));
+                if ($roomIds !== []) {
+                    $validRoomIds = array_map('intval', array_column(BookingHelper::getRoomOptions(false), 'value'));
+                    $save['metas'][BookingHelper::META_BOOKING_ROOMS] = array_values(array_intersect($roomIds, $validRoomIds));
+                }
+            }
 
             // Retain address fields omitted from the request.
             if (!$request->post('address')->exists() && isset($user->address)) {
@@ -168,8 +186,7 @@ class Controller extends ApiController
                 // Log
                 \Index\Log\Model::add($save['id'], 'index', 'Save', 'Edit user: '.$save['id'], $login->id);
 
-                // Redirect to previous page
-                return $this->redirectResponse('reload', 'Saved successfully', 200, 1000);
+                return $this->redirectResponse('/users', 'Saved successfully');
             }
 
             // Error response
@@ -177,6 +194,34 @@ class Controller extends ApiController
         } catch (\Exception $e) {
             // Error response
             return $this->errorResponse($e->getMessage(), $e->getCode() ?: 500, $e);
+        }
+    }
+
+    /**
+     * The booking permission grants staff access on its own, so the general
+     * member role cannot keep it.
+     */
+    private static function permissionsForStatus(array $permission, int $status): array
+    {
+        return $status === 0 ? array_values(array_diff($permission, ['can_manage_booking'])) : $permission;
+    }
+
+    private static function applySuperAdminStatus(array &$save, $user, array $permission): void
+    {
+        $wasSuperAdmin = in_array('super_admin', $user->permission ?? [], true);
+        $previousStatus = $user->metas[self::STATUS_BEFORE_SUPER_ADMIN][0] ?? null;
+        if (in_array('super_admin', $permission, true)) {
+            if (!$wasSuperAdmin) {
+                $previousStatus = $save['status'] ?? (int) $user->status;
+            }
+            if ($previousStatus !== null) {
+                $save['metas'][self::STATUS_BEFORE_SUPER_ADMIN] = [(string) $previousStatus];
+            }
+            $save['status'] = 1;
+            $save['active'] = 1;
+        } elseif ($wasSuperAdmin && ($save['status'] ?? 1) === 1) {
+            $status = (int) $previousStatus;
+            $save['status'] = array_key_exists($status, self::$cfg->member_status) ? $status : 0;
         }
     }
 

@@ -38,6 +38,33 @@ check(\Gcms\Api::isSuperAdmin($superAdmin), 'saved role satisfies the super-admi
 $member = (object) ['status' => 0, 'permission' => ['super_admin']];
 check(!\Gcms\Api::isSuperAdmin($member), 'permission without administrator status is rejected');
 
+$applyRole = new ReflectionMethod(\Index\Profile\Controller::class, 'applySuperAdminStatus');
+foreach ([0, 2] as $originalStatus) {
+    $account = (object) ['status' => $originalStatus, 'permission' => [], 'metas' => []];
+    $grant = ['status' => $originalStatus, 'metas' => []];
+    $applyRole->invokeArgs(null, [&$grant, $account, ['super_admin']]);
+    check($grant['status'] === 1 && $grant['active'] === 1, 'granting Super Admin enables administrator status');
+    $account->status = $grant['status'];
+    $account->permission = ['super_admin'];
+    $account->metas = $grant['metas'];
+    $ordinaryEdit = ['status' => 1, 'metas' => []];
+    $applyRole->invokeArgs(null, [&$ordinaryEdit, $account, $account->permission]);
+    check($ordinaryEdit['metas'] === $account->metas, 'editing a Super Admin keeps the original role');
+    $revoke = ['status' => 1, 'metas' => []];
+    $applyRole->invokeArgs(null, [&$revoke, $account, []]);
+    check($revoke['status'] === $originalStatus, 'removing Super Admin restores status '.$originalStatus);
+}
+$legacy = (object) ['status' => 1, 'permission' => ['super_admin'], 'metas' => []];
+$revoke = ['status' => 1, 'metas' => []];
+$applyRole->invokeArgs(null, [&$revoke, $legacy, []]);
+check($revoke['status'] === 0, 'removing an older Super Admin grant defaults to member status');
+
+$forStatus = new ReflectionMethod(\Index\Profile\Controller::class, 'permissionsForStatus');
+$forStatus->setAccessible(true);
+$granted = ['can_manage_booking', 'can_view_usage_history'];
+check($forStatus->invoke(null, $granted, 0) === ['can_view_usage_history'], 'the member role drops only the booking permission');
+check($forStatus->invoke(null, $granted, 2) === $granted, 'the officer role keeps the booking permission');
+
 $controller = new class extends \Index\Profile\Controller {
     public $login;
 
