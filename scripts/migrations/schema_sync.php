@@ -6,8 +6,12 @@
  *
  * Deliberately additive: it never drops, renames or retypes a column, so it
  * cannot destroy data that the running site still reads. Type changes and
- * renames remain the web installer's job (install/upgrade2.php).
+ * renames remain the web installer's job (install/upgrade2.php), except for the
+ * columns column_width.php widens. A text column still narrower than
+ * install/database.sql is reported by booking_schema_drift().
  */
+require_once __DIR__.'/column_width.php';
+
 if (!function_exists('booking_sync_missing_columns')) {
     /**
      * Parses the CREATE TABLE blocks of install/database.sql.
@@ -87,11 +91,11 @@ if (!function_exists('booking_sync_missing_columns')) {
      * Reported rather than applied, because missing tables need keys and
      * AUTO_INCREMENT that this file does not reproduce.
      *
-     * @return array{missing_tables: string[], missing_columns: array<string, string[]>}
+     * @return array{missing_tables: string[], missing_columns: array<string, string[]>, narrow_columns: string[]}
      */
     function booking_schema_drift(PDO $pdo, string $prefix, string $sqlPath): array
     {
-        $drift = ['missing_tables' => [], 'missing_columns' => []];
+        $drift = ['missing_tables' => [], 'missing_columns' => [], 'narrow_columns' => []];
         $existingTables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
         foreach (booking_parse_schema($sqlPath) as $suffix => $columns) {
             $table = $prefix.'_'.$suffix;
@@ -99,10 +103,17 @@ if (!function_exists('booking_sync_missing_columns')) {
                 $drift['missing_tables'][] = $table;
                 continue;
             }
-            $present = $pdo->query("SHOW COLUMNS FROM `$table`")->fetchAll(PDO::FETCH_COLUMN);
-            $missing = array_values(array_diff(array_keys($columns), $present));
+            // Column name => type
+            $present = array_column($pdo->query("SHOW COLUMNS FROM `$table`")->fetchAll(PDO::FETCH_ASSOC), 'Type', 'Field');
+            $missing = array_values(array_diff(array_keys($columns), array_keys($present)));
             if ($missing) {
                 $drift['missing_columns'][$table] = $missing;
+            }
+            foreach (array_intersect_key($columns, $present) as $name => $definition) {
+                $capacity = booking_text_capacity($present[$name]);
+                if ($capacity !== null && $capacity < booking_text_capacity($definition)) {
+                    $drift['narrow_columns'][] = "$table.$name is {$present[$name]}, expected ".strtok($definition, ' ');
+                }
             }
         }
 

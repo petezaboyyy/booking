@@ -30,7 +30,7 @@ class BootstrapMigrations
     {
         // The marker is versioned: adding a migration must not be skipped on a
         // container whose datas/ still carries an older run's marker.
-        $marker = $rootPath.$dataFolder.'migrations/schema-v7.done';
+        $marker = $rootPath.$dataFolder.'migrations/schema-v8.done';
         if (is_file($marker)) {
             return;
         }
@@ -64,17 +64,23 @@ class BootstrapMigrations
             require_once $rootPath.'scripts/migrations/user_session.php';
             $summary .= "\n".booking_apply_user_session_migration($pdo, (string) $cfg['prefix']);
 
+            require_once $rootPath.'scripts/migrations/column_width.php';
+            $summary .= "\n".booking_apply_column_width_migration($pdo, (string) $cfg['prefix']);
+
             // What the schema still lacks afterwards. Without log access this
             // file is the only way to tell "nothing was missing" apart from
             // "an earlier container already fixed it".
             $drift = booking_schema_drift($pdo, (string) $cfg['prefix'], $rootPath.'install/database.sql');
             $summary .= "\nremaining drift: ";
-            if (empty($drift['missing_tables']) && empty($drift['missing_columns'])) {
+            if (!array_filter($drift)) {
                 $summary .= 'none';
             } else {
                 $summary .= 'tables='.(implode(',', $drift['missing_tables']) ?: 'none');
                 foreach ($drift['missing_columns'] as $table => $cols) {
                     $summary .= "\n  ".$table.' missing: '.implode(',', $cols);
+                }
+                foreach ($drift['narrow_columns'] as $narrow) {
+                    $summary .= "\n  too narrow: ".$narrow;
                 }
             }
 
